@@ -18,9 +18,8 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     
     # 特殊路由规则
-    RewriteRule ^m- /index.html [NC,L]
-    RewriteRule ^login$ /index.html [NC,L]
-    RewriteRule ^home$ /index.html [NC,L]
+    # SPA 路由：m- 前缀页面及 home/login 入口重写到 index.html
+    RewriteRule ^(m-|home|login)/?$ /index.html [NC,L]
     
     # 其他请求重定向到 index.php
     RewriteCond %{REQUEST_FILENAME} !-f

@@ -92,14 +92,9 @@ server {
         rewrite ^/index\.php(/index\.php)+(.*)$ /index.php$2 last;
     }
     
-    # 将 '/home' 的请求重写到 index.html
-    location = /home {
+    # SPA 路由：m- 前缀页面及 home/login 入口重写到 index.html
+    location ~ ^/(m-|home|login) {
         rewrite ^ /index.html last;
-    }
-    
-    # 将以 'm-' 开头的请求重写到 index.html
-    location ~ ^/m- {
-        rewrite ^/m- /index.html last;
     }
     
     # ========== 静态文件处理 ==========
