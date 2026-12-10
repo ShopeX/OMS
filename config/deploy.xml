@@ -1,5 +1,5 @@
 <deploy>
-    <ver>8.17.0.20261126</ver>
+    <ver>8.19.0.20261210</ver>
     <licence file="LICENSE" />
     <product_name>ONEX OMS</product_name>
     <product_id>taog</product_id>
