@@ -36,8 +36,7 @@ class ome_order_split
         $split_type = app::get('ome')->getConf('ome.order.split_type');
         $split_type = intval($split_type);
         
-        if(empty($split) || empty($split_type))
-        {
+        if(empty($split) || empty($split_type)){
             return '';
         }
         
@@ -62,16 +61,14 @@ class ome_order_split
         $sql    = "SELECT syn_id, sync, split_model, split_type FROM sdb_ome_delivery_sync WHERE order_id = '".intval($order_id)."' AND sync='succ' ORDER BY dateline DESC";
         $row    = kernel::database()->selectrow($sql);
         
-        if(empty($row) || $row['split_model'] == 0)
-        {
+        if(empty($row) || $row['split_model'] == 0){
             return '';//上次未开启拆单或无发货记录
         }
         
         #拆单配置
         $split_seting    = $this->get_delivery_seting();
         
-        if($row['split_model'] != $split_seting['split_model'])
-        {
+        if($row['split_model'] != $split_seting['split_model']){
             $split_seting['old_split_model']    = $row['split_model'];
             
             return $split_seting;
@@ -246,8 +243,7 @@ class ome_order_split
         $sql   = "SELECT item_id FROM sdb_ome_order_items WHERE order_id = '".$order_id."' AND nums != sendnum AND `delete` = 'false'";
         $row   = kernel::database()->selectrow($sql);
         
-        if(count($temp_ids) > 1 || !empty($row))
-        {
+        if(count($temp_ids) > 1 || !empty($row)){
             return true;
         }
         
@@ -279,8 +275,7 @@ class ome_order_split
         
         #对比上一次发货操作时的"拆单方式"配置是否变更
         $change_split   = $this->get_split_setup_change($order_id);
-        if(!empty($change_split))
-        {
+        if(!empty($change_split)){
             return '';//配置变更，直接回写
         }
         
@@ -292,26 +287,21 @@ class ome_order_split
             foreach ($temp_ids as $key => $val)
             {
                 //去除本次发货的delivery_id发货单
-                if($val == $delivery_id)
-                {
+                if($val == $delivery_id){
                     continue;
                 }
                 
                 $delivery_ids[]  = $val;
             }
             
-            if(!empty($delivery_ids))
-            {
+            if(!empty($delivery_ids)){
                 $cols       = 'delivery_id, delivery_bn, is_cod, logi_id, logi_no, status, branch_id, 
                                  stock_status, deliv_status, expre_status, verify, process, type';
                 
                 $filter     = array('delivery_id'=>$delivery_ids);
-                if($status == 'true')
-                {
+                if($status == 'true'){
                     $filter['process'] = 'true';//只查询已发货的发货单
-                }
-                elseif($status == 'false')
-                {
+                }elseif($status == 'false'){
                     $filter['process'] = 'false';//只查询未发货的发货单
                 }
                 
@@ -320,8 +310,7 @@ class ome_order_split
         }
         
         #获取订单商品明细表中未全部发货的记录
-        if($status == 'false')
-        {
+        if($status == 'false'){
             $sql   = "SELECT item_id, order_id, nums, sendnum FROM sdb_ome_order_items WHERE order_id = '".$order_id."' AND nums != sendnum AND `delete` = 'false'";
             $row   = kernel::database()->selectrow($sql);
             $result['order_items'] = $row;
@@ -362,8 +351,7 @@ class ome_order_split
             }
         }
         
-        if(empty($data['oid']))
-        {
+        if(empty($data['oid'])){
             return false;
         }
         
@@ -395,8 +383,7 @@ class ome_order_split
         $orderObj    = app::get('ome')->model('orders');
         $row         = $orderObj->dump(array('order_id'=>$order_id), 'process_status');
         
-        if($row['process_status'] == 'splitting')
-        {
+        if($row['process_status'] == 'splitting'){
             return true;
         }
         
@@ -407,18 +394,14 @@ class ome_order_split
                         AND (d.parent_id=0 OR d.is_bind='true') AND d.disabled='false'";
         
         #生成销售单时,去除return_back追加发货单状态
-        if($is_create_sales)
-        {
+        if($is_create_sales){
             $sql    .= " AND d.status NOT IN('failed','cancel','back')";
-        }
-        else 
-        {
+        }else{
             $sql    .= " AND d.status NOT IN('failed','cancel','back','return_back')";
         }
         
         $row    = kernel::database()->selectrow($sql);
-        if(!empty($row))
-        {
+        if(!empty($row)){
             return true;
         }
         
@@ -498,8 +481,7 @@ class ome_order_split
                     
                     //多个发货单累加物流成本
                     $delivery_cost_actual           = $this->count_delivery_cost_actual($get_order_id);
-                    if($delivery_cost_actual)
-                    {
+                    if($delivery_cost_actual){
                         $data['sales'][$k]['delivery_cost_actual']  = $delivery_cost_actual;
                     }
                     
@@ -556,12 +538,9 @@ class ome_order_split
                                             WHERE dord.order_id in(".$in_order_id.") AND (d.parent_id=0 OR d.is_bind='true') AND d.disabled='false'";
         
         #生成销售单时,去除return_back追加发货单状态
-        if($is_create_sales)
-        {
+        if($is_create_sales){
             $sql    .= " AND d.status NOT IN('failed','cancel','back')";
-        }
-        else 
-        {
+        }else{
             $sql    .= " AND d.status NOT IN('failed','cancel','back','return_back')";
         }
         
@@ -759,11 +738,13 @@ class ome_order_split
             $item['nums'] = $nums;
             $orders[$item['order_id']]['items'][$item['item_id']] = $item;
         }
+        
         //处理捆绑商品相同的问题
         foreach ($pkgSplit as $productId => $dlyNum) {
             if($dlyNum <= 0) {
                 continue;
             }
+            
             foreach ($pkgSplitItemProduct[$productId] as $item) {
                 if($dlyNum <= 0) {break;}
                 $leftNum = $item['nums'] - $item['sendnum'] - $item['split_num'];
@@ -773,11 +754,13 @@ class ome_order_split
                 } else {
                     $nums = $dlyNum;
                 }
+                
                 $dlyNum -= $nums;
                 $item['nums'] = $nums;
                 $orders[$item['order_id']]['items'][$item['item_id']] = $item;
             }
         }
+        
         return $orders;
     }
     /**
@@ -791,16 +774,17 @@ class ome_order_split
      */
     public function format_mkDelivery($orders, $objects, $items, $splitting_product)
     {
-        if(empty($orders) || empty($items) || empty($objects))
-        {
+        if(empty($orders) || empty($items) || empty($objects)){
             return array();
         }
+        
         $old_items = array();
         foreach ($items as $item)
         {
             //暂存原来总的货品需要发数，后面计算捆绑的obj层的数量
             $old_items[$item['item_id']] = $item['nums'];
         }
+        
         $orders = $this->getOrderItemsForDelivery($orders, $items, $splitting_product);
         //根据最终每个item货品实际需发数量计算obj对象要释放多少冻结
         $tmp_orders = array();
@@ -839,8 +823,7 @@ class ome_order_split
     {
         #获取订单order_id
         $order_id    = intval($delivery['order']['order_id']);
-        if(empty($order_id))
-        {
+        if(empty($order_id)){
             return false;
         }
         
@@ -848,8 +831,7 @@ class ome_order_split
         $deliveryObj    = app::get('ome')->model('delivery');
         $dly_ids        = $deliveryObj->getDeliverIdByOrderId($order_id);
         
-        if(count($dly_ids) > 1)
-        {
+        if(count($dly_ids) > 1){
             return true;
         }
         
@@ -857,15 +839,13 @@ class ome_order_split
         $sql   = "SELECT item_id FROM sdb_ome_order_items WHERE order_id = '".$order_id."' AND nums != sendnum AND `delete` = 'false'";
         $row   = kernel::database()->selectrow($sql);
         
-        if(!empty($row))
-        {
+        if(!empty($row)){
             return true;
         }
         
         #拆单后_余单撤消
         $result     = $this->order_remain_cancel($order_id);
-        if($result)
-        {
+        if($result){
             return true;
         }
         
@@ -898,8 +878,7 @@ class ome_order_split
         $sql    = "SELECT dord.delivery_id FROM sdb_ome_delivery_order AS dord LEFT JOIN sdb_ome_delivery AS d 
                     ON(dord.delivery_id=d.delivery_id) WHERE dord.order_id='".intval($order_id)."' AND d.status='succ' AND d.process='true'";
         
-        if($out_delivery_id)
-        {
+        if($out_delivery_id){
             $sql    .= " AND d.delivery_id != '".intval($out_delivery_id)."'";
         }
         
@@ -918,8 +897,7 @@ class ome_order_split
      */
     public function getRefundBnList($order_id, $delivery_id, $bn_data, $oid_data)
     {
-        if(empty($order_id) || empty($delivery_id) || empty($bn_data) || empty($oid_data))
-        {
+        if(empty($order_id) || empty($delivery_id) || empty($bn_data) || empty($oid_data)){
             return false;
         }
         
@@ -929,13 +907,11 @@ class ome_order_split
         #默认只查询15条有商品明细的退款记录
         $refund_array    = $refund_applyObj->getList('product_data', array('order_id'=>$order_id, 'status'=>'4', 'product_data|noequal'=>''), 0, 15);
         
-        if(!empty($refund_array))
-        {
+        if(!empty($refund_array)){
             foreach ($refund_array as $key => $val)
             {
                 $product_data    = unserialize($val['product_data']);
-                if(!is_array($product_data))
-                {
+                if(!is_array($product_data)){
                     continue;
                 }
                 
@@ -946,8 +922,7 @@ class ome_order_split
             }
         }
         
-        if(!empty($refund_list))
-        {
+        if(!empty($refund_list)){
             //发货单明细
             $deliItemModel = app::get('ome')->model('delivery_items');
             $develiy_items = $deliItemModel->getList('product_id, bn, number', array('delivery_id'=>$delivery_id));
@@ -960,8 +935,7 @@ class ome_order_split
             }
             
             #退款上商品明细与发货单商品明细相同时直接返回false_防止回写全部到前端店铺
-            if(array_diff($refund_list, $goods_bn))
-            {
+            if(array_diff($refund_list, $goods_bn)){
                 return false;
             }
             
@@ -969,19 +943,18 @@ class ome_order_split
             $orderObjModel     = app::get('ome')->model('order_objects');
             
             $item_list         = $orderItemModel->getList('obj_id', array('order_id'=>$order_id, 'bn'=>$refund_list), 0, -1);
-            if(empty($item_list))
-            {
+            if(empty($item_list)){
                 return false;
             }
+            
             $obj_ids    = array();
             foreach ($item_list as $key => $val)
             {
                 $obj_ids[]    = $val['obj_id'];
             }
             
-            $obj_list        = $orderObjModel->getList('bn', array('order_id'=>$order_id, 'obj_id'=>$obj_ids), 0, -1);
-            if(empty($obj_list))
-            {
+            $obj_list = $orderObjModel->getList('bn', array('order_id'=>$order_id, 'obj_id'=>$obj_ids), 0, -1);
+            if(empty($obj_list)){
                 return false;
             }
             
@@ -996,8 +969,7 @@ class ome_order_split
             {
                 foreach ($bn_data as $key => $oid_bn)
                 {
-                    if($refund_bn == $oid_bn)
-                    {
+                    if($refund_bn == $oid_bn){
                         unset($bn_data[$key], $oid_data[$key]);#删除前端店铺的oid
                     }
                 }
@@ -1034,8 +1006,7 @@ class ome_order_split
                 if($val == $delivery_id)  continue;
                 
                 //过滤合并发货单中的父发货单
-                if($parent_id && $val == $parent_id)
-                {
+                if($parent_id && $val == $parent_id){
                     continue;
                 }
                 
@@ -1048,8 +1019,7 @@ class ome_order_split
         }
         
         //[节省资源]有未发货的发货单则直接返回
-        if($result['delivery'])
-        {
+        if($result['delivery']){
             return $result;
         }
         
@@ -1080,8 +1050,7 @@ class ome_order_split
         $chk_repeat_list    = array();
         $fail_pkg           = array();
         
-        if($combineOrders[$order_id]['items'])
-        {
+        if($combineOrders[$order_id]['items']){
             #捆绑商品中有单个货品是删除状态
             foreach ($combineOrders[$order_id]['items'] as $items_type => $item_row)
             {
@@ -1089,8 +1058,7 @@ class ome_order_split
                 {
                     foreach ($obj_item['order_items'] as $item_id => $order_item)
                     {
-                        if($items_type == 'pkg' || $items_type == 'lkb')
-                        {
+                        if($items_type == 'pkg' || $items_type == 'lkb'){
                             $fail_pkg['obj_bn'][$obj_id]              = $obj_item['bn'];
                             $fail_pkg['delete'][$obj_id][$item_id]    = $order_item['delete'];
                         }
@@ -1105,21 +1073,17 @@ class ome_order_split
                     foreach ($obj_item['order_items'] as $item_id => $order_item) 
                     {
                         //剔除无效的商品
-                        if($order_item['delete'] == 'true' && ($items_type == 'pkg' || $items_type == 'giftpackage' || $items_type == 'lkb')) 
-                        {
+                        if($order_item['delete'] == 'true' && ($items_type == 'pkg' || $items_type == 'giftpackage' || $items_type == 'lkb')){
                             unset($combineOrders[$order_id]['items'][$items_type][$obj_id]);
                             break;
-                        }
-                        elseif ($order_item['delete'] == 'true')
-                        {
+                        }elseif ($order_item['delete'] == 'true'){
                             unset($combineOrders[$order_id]['items'][$items_type][$obj_id][$item_id]);
                             break;
                         }
                         
                         //标记重复的商品
                         $chk_repeat_list[$order_item['product_id']]['num']++;
-                        if($chk_repeat_list[$order_item['product_id']]['num'] > 1)
-                        {
+                        if($chk_repeat_list[$order_item['product_id']]['num'] > 1){
                             $flag   = true;
                         }
                     }
@@ -1130,24 +1094,21 @@ class ome_order_split
         #捆绑商品中有单个货品是删除状态
         foreach ($fail_pkg['delete'] as $chk_obj_id => $chk_item)
         {
-            if(in_array('false', $chk_item) && in_array('true', $chk_item))
-            {
+            if(in_array('false', $chk_item) && in_array('true', $chk_item)){
                 $fail_pkg['bn'][]    = $fail_pkg['obj_bn'][$chk_obj_id];
             }
         }
         
         //捆绑商品中有删除的货品,直接跳出
-        if($fail_pkg['bn'])
-        {
+        if($fail_pkg['bn']){
             $error_msg    = "捆绑商品：". implode(',', $fail_pkg['bn']) ." 存在删除状态的货品,请修正后再审核";
             
             return $result;
         }
         unset($fail_pkg);
         
-        #订单部分发货或部分拆分
-        if($order['process_status'] == 'splitting' || $order['ship_status'] == '2') 
-        {
+        // 订单部分发货或部分拆分
+        if($order['process_status'] == 'splitting' || $order['ship_status'] == '2'){
             $flag   = false;
         }
         
@@ -1169,8 +1130,7 @@ class ome_order_split
         $dly_ids   = $dlyObj->getDeliverIdByOrderId($order_id);
         $order_dlylist = array();
         
-        if($dly_ids)
-        {
+        if($dly_ids){
             //仓库
             $branch_data   = array();
             foreach ($branch_list as $key => $val)

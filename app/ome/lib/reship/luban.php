@@ -612,7 +612,11 @@ class ome_reship_luban
         
         //获取退回寄件地址
         $return_address = app::get('ome')->model('return_address')->dump(array('reship_id'=>$reship_id), '*');
-        if(empty($return_address)){
+        
+        // SCRUM-8235：商家自取且非一件代发，允许无寄件地址回传同意退货
+        $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+        $isMerchantPickupNoAddr = $pickupLib->isMarked($reshipInfo) && !$pickupLib->isYjdfReship($reshipInfo);
+        if(empty($return_address) && !$isMerchantPickupNoAddr){
             $log_error_msg = '没有退货寄件地址,不会自动回传平台同意退货状态';
             
             //log

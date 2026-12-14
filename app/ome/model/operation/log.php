@@ -16,7 +16,6 @@
  */
 
 class ome_mdl_operation_log extends dbeav_model{
-    
     var $operations = array();
     
     function __construct($app){
@@ -72,7 +71,6 @@ class ome_mdl_operation_log extends dbeav_model{
      * @return bool
      */
     function write_log($operation,$obj_id,$memo=NULL,$operate_time=NULL,$opinfo=NULL){
-        
         //操作额外信息
         $opinfo = $this->_get_op_info($opinfo);
         $op_id = $opinfo['op_id'];#操作者ID
@@ -120,7 +118,6 @@ class ome_mdl_operation_log extends dbeav_model{
      * @return bool
      */
     function batch_write_log($operation,$filter='',$memo=NULL,$operate_time=NULL,$opinfo=NULL){
-		
         $opinfo = $this->_get_op_info($opinfo);
         $op_id = $opinfo['op_id'];
         $op_name = $opinfo['op_name'];
@@ -234,6 +231,7 @@ class ome_mdl_operation_log extends dbeav_model{
             return array();
         }
     }
+    
     /**
      * 过滤器
      * @see dbeav_model::_filter()

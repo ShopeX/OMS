@@ -17,7 +17,24 @@ class ome_sales_data
 
         $tmp_sales_data = array();
         $tmp_sales_data = $this->_generate_basic($original_data, $delivery_id);
-
+        
+        // 改SKU + 撤消发货失败：销售明细按发货单关联的原订单行（含已删除旧SKU）生成；销售单头仍用当前订单
+        if ($this->_shouldUseShippedItemsForSales($original_data['order_id'], $delivery_id)) {
+            $shippedObjects = $this->_buildOrderObjectsFromDelivery($original_data['order_id'], $delivery_id);
+            if ($shippedObjects) {
+                $original_data['order_objects'] = $shippedObjects;
+                $original_data['__use_shipped_items_for_sales'] = true;
+                // 退款差额不再按当前订单头摊到旧行，仅保留旧行自身 refund_money
+                $storedRefund = 0.0;
+                foreach ($shippedObjects as $shippedObj) {
+                    $storedRefund += isset($shippedObj['refund_money']) ? (float) $shippedObj['refund_money'] : 0.0;
+                }
+                
+                $original_data['refund_money'] = $storedRefund;
+                $original_data['deleted_objects_refund_money'] = 0;
+            }
+        }
+        
         $effectiveObjRefund = $this->_objectEffectiveRefundMoney($original_data);
         $smBmRate = kernel::single('ome_order')->getSmBmRate($original_data);
         $refundByItemId = $this->_effectiveRefundMoneyByOrderItems($original_data, $effectiveObjRefund, $smBmRate);
@@ -420,6 +437,225 @@ class ome_sales_data
             $check_msg = "明细金额:".$items['item_sales_amount'].",订单总金额:".$sales['sale_amount'];
             $db->exec("UPDATE sdb_ome_sales  SET `check`='true',check_msg='".$check_msg."' WHERE sale_id=".$sale_id."");
         }
-
+    }
+    
+    /**
+     * 改SKU且撤消发货失败、订单仅一张已完成有效发货单时，销售明细改用发货单关联原订单行
+     *
+     * @param int $orderId
+     * @param int $deliveryId
+     * @return bool
+     */
+    protected function _shouldUseShippedItemsForSales($orderId, $deliveryId)
+    {
+        $orderId = intval($orderId);
+        $deliveryId = intval($deliveryId);
+        if ($orderId <= 0 || $deliveryId <= 0) {
+            return false;
+        }
+        
+        $labels = kernel::single('ome_bill_label')->getLabelFromOrder($orderId);
+        if (empty($labels) || !is_array($labels)) {
+            return false;
+        }
+        
+        $labelCodes = array_column($labels, 'label_code');
+        if (!in_array('SOMS_UPDATE_ITEM', $labelCodes, true) || !in_array('SOMS_CANCEL_DELIVERY_FAIL', $labelCodes, true)) {
+            return false;
+        }
+        
+        $sql = "SELECT d.delivery_id, d.process, d.status
+                FROM sdb_ome_delivery_order AS dord
+                LEFT JOIN sdb_ome_delivery AS d ON (dord.delivery_id=d.delivery_id)
+                WHERE dord.order_id='" . $orderId . "'
+                AND (d.parent_id=0 OR d.is_bind='true')
+                AND d.disabled='false'
+                AND d.status NOT IN('failed','cancel','back','return_back')";
+        $rows = kernel::database()->select($sql);
+        if (!$rows || count($rows) !== 1) {
+            return false;
+        }
+        if (intval($rows[0]['delivery_id']) !== $deliveryId) {
+            return false;
+        }
+        if ($rows[0]['process'] !== 'true' && $rows[0]['status'] !== 'succ') {
+            return false;
+        }
+        
+        return true;
+    }
+    
+    /**
+     * 按发货单明细回读原订单行（含已删除），组装销售明细用的 order_objects
+     *
+     * @param int $orderId
+     * @param int $deliveryId
+     * @return array|false obj_id => order_object
+     */
+    protected function _buildOrderObjectsFromDelivery($orderId, $deliveryId)
+    {
+        $orderId = intval($orderId);
+        $deliveryId = intval($deliveryId);
+        $detailMdl = app::get('ome')->model('delivery_items_detail');
+        $details = $detailMdl->getList('*', array(
+            'delivery_id' => $deliveryId,
+            'order_id'    => $orderId,
+        ), 0, -1);
+        if (empty($details)) {
+            return false;
+        }
+        
+        $objIds = array_unique(array_column($details, 'order_obj_id'));
+        $itemIds = array_unique(array_column($details, 'order_item_id'));
+        if (empty($objIds) || empty($itemIds)) {
+            return false;
+        }
+        
+        $objectRows = app::get('ome')->model('order_objects')->getList('*', array('obj_id' => $objIds), 0, -1);
+        $itemRows = app::get('ome')->model('order_items')->getList('*', array('item_id' => $itemIds), 0, -1);
+        if (empty($objectRows) || empty($itemRows)) {
+            return false;
+        }
+        
+        $objectsById = array();
+        foreach ($objectRows as $objectRow) {
+            $objectsById[$objectRow['obj_id']] = $objectRow;
+        }
+        $itemsById = array();
+        foreach ($itemRows as $itemRow) {
+            if (!isset($itemRow['quantity']) && isset($itemRow['nums'])) {
+                $itemRow['quantity'] = $itemRow['nums'];
+            }
+            $itemsById[$itemRow['item_id']] = $itemRow;
+        }
+        
+        // 同一 order_item 可能对应多条发货明细，数量累加
+        $shippedByItem = array();
+        foreach ($details as $detail) {
+            $itemId = $detail['order_item_id'];
+            if (!isset($shippedByItem[$itemId])) {
+                $shippedByItem[$itemId] = $detail;
+                $shippedByItem[$itemId]['number'] = (float) $detail['number'];
+            } else {
+                $shippedByItem[$itemId]['number'] += (float) $detail['number'];
+            }
+        }
+        
+        $moneyFields = array(
+            'pmt_price',
+            'sale_price',
+            'part_mjz_discount',
+            'divide_order_fee',
+            'platform_amount',
+            'settlement_amount',
+            'platform_pay_amount',
+            'actually_amount',
+            'refund_money',
+            'amount',
+        );
+        
+        $result = array();
+        foreach ($shippedByItem as $itemId => $detail) {
+            $objId = $detail['order_obj_id'];
+            if (!isset($objectsById[$objId]) || !isset($itemsById[$itemId])) {
+                continue;
+            }
+            
+            if (!isset($result[$objId])) {
+                $result[$objId] = $objectsById[$objId];
+                $result[$objId]['order_items'] = array();
+            }
+            
+            $item = $itemsById[$itemId];
+            $origQty = (float) $item['quantity'];
+            $shipQty = (float) $detail['number'];
+            if ($shipQty <= 0) {
+                continue;
+            }
+            
+            $item['bn'] = $detail['bn'];
+            $item['product_id'] = $detail['product_id'];
+            $item['quantity'] = $shipQty;
+            $item['nums'] = $shipQty;
+            $item['delete'] = 'false';
+            $item['order_id'] = $orderId;
+            $item['obj_id'] = $objId;
+            
+            if ($origQty > 0 && abs($shipQty - $origQty) > 0.00001) {
+                $ratio = $shipQty / $origQty;
+                foreach ($moneyFields as $field) {
+                    if (isset($item[$field])) {
+                        $item[$field] = sprintf('%.2f', (float) $item[$field] * $ratio);
+                    }
+                }
+            }
+            
+            $tmpPrice = ($item['price'] > 0)
+                ? (float) $item['price']
+                : (($origQty > 0 && isset($itemsById[$itemId]['amount']))
+                    ? (float) $itemsById[$itemId]['amount'] / $origQty
+                    : 0.0);
+            $item['price'] = $tmpPrice;
+            if (!isset($item['amount']) || $item['amount'] === '' || $item['amount'] === null) {
+                $item['amount'] = sprintf('%.2f', $tmpPrice * $shipQty);
+            }
+            if (!isset($item['sale_price']) || $item['sale_price'] === '' || $item['sale_price'] === null) {
+                $calculated = kernel::single('eccommon_math')->number_minus(array(
+                    $tmpPrice * $shipQty,
+                    isset($item['pmt_price']) ? (float) $item['pmt_price'] : 0,
+                ));
+                $item['sale_price'] = floatval(sprintf('%.2f', $calculated > 0 ? $calculated : 0));
+            }
+            
+            $result[$objId]['order_items'][$itemId] = $item;
+        }
+        
+        if (empty($result)) {
+            return false;
+        }
+        
+        foreach ($result as $objId => &$obj) {
+            if (empty($obj['order_items'])) {
+                unset($result[$objId]);
+                continue;
+            }
+            
+            $objQty = 0.0;
+            $sums = array(
+                'pmt_price' => 0.0,
+                'sale_price' => 0.0,
+                'part_mjz_discount' => 0.0,
+                'divide_order_fee' => 0.0,
+                'platform_amount' => 0.0,
+                'settlement_amount' => 0.0,
+                'platform_pay_amount' => 0.0,
+                'actually_amount' => 0.0,
+                'refund_money' => 0.0,
+                'amount' => 0.0,
+            );
+            foreach ($obj['order_items'] as $it) {
+                $objQty += (float) $it['quantity'];
+                foreach ($sums as $field => $_) {
+                    $sums[$field] += isset($it[$field]) ? (float) $it[$field] : 0.0;
+                }
+            }
+            
+            $obj['quantity'] = $objQty;
+            
+            foreach ($sums as $field => $value) {
+                $obj[$field] = sprintf('%.2f', $value);
+            }
+            
+            // sales_objects.sale_price 使用 amount（商品销售总价）
+            $obj['amount'] = $sums['amount'] > 0
+                ? sprintf('%.2f', $sums['amount'])
+                : sprintf('%.2f', $sums['sale_price'] + $sums['pmt_price']);
+            if ($objQty > 0 && (!isset($obj['price']) || (float) $obj['price'] <= 0)) {
+                $obj['price'] = sprintf('%.2f', (float) $obj['amount'] / $objQty);
+            }
+        }
+        unset($obj);
+        
+        return $result ? $result : false;
     }
 }

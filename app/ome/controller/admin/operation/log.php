@@ -65,7 +65,6 @@ class ome_ctl_admin_operation_log extends desktop_controller {
     }
 
     function login_list() {
-
         $orderby = ' event_time desc ';
         $this->title = '登录日志';
         $base_filter = ['event_type'=>'shopadmin'];

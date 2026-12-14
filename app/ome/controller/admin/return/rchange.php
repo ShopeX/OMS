@@ -2536,6 +2536,9 @@ class ome_ctl_admin_return_rchange extends desktop_controller
         if ($reshipInfo['source'] != 'local') {
             kernel::single('ome_service_aftersale')->aftersaleSubmitReturnInfo($reship_id);
         }
+
+        // SCRUM-8235：商家自取确认已取件（有运单保存后自动回传；失败不重试）
+        kernel::single('ome_aftersale_merchantpickup')->confirmPickupAfterLogisticsSaved($reship_id);
         
         //log
         $memo = '更改退回物流单号(' . $post['return_logi_no'] . '),退回物流公司(' . $post['return_logi_name'] . ')';

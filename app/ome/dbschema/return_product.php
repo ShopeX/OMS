@@ -471,6 +471,12 @@ $db['return_product'] = array(
             'filtertype' => 'normal',
             'filterdefault' => true,
         ),
+        'extend_info' => array(
+            'type'  => 'text',
+            'label' => '扩展信息',
+            'in_list' => false,
+            'default_in_list' => false,
+        ),
         'at_time' => array(
             'type' => 'timestamp',
             'default' => 'CURRENT_TIMESTAMP',

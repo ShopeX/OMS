@@ -40,7 +40,7 @@ class ome_finder_reship
         }
     }
     
-    var $addon_cols = 'need_sv,is_check,archive,source,order_id,changebranch_id,return_id,return_type,change_order_id,shop_type,flag_type,sync_code,status,abnormal_status,platform_status,return_freight,shop_id';
+    var $addon_cols = 'need_sv,is_check,archive,source,order_id,changebranch_id,return_id,return_type,change_order_id,shop_type,flag_type,sync_code,status,abnormal_status,platform_status,return_freight,shop_id,extend_info';
     
     var $detail_basic = "退货单详情";
     function detail_basic($reship_id)
@@ -731,6 +731,19 @@ EOF;
         }
         
         return self::$_platformStatus[$platform_status];
+    }
+
+    // SCRUM-8235 商家自取子状态（flag_type + extend_info）
+    var $column_merchant_pickup = '商家自取';
+    var $column_merchant_pickup_width = 120;
+    function column_merchant_pickup($row)
+    {
+        $data = array(
+            'flag_type' => $row[$this->col_prefix . 'flag_type'],
+            'extend_info' => $row[$this->col_prefix . 'extend_info'],
+            'platform_status' => $row[$this->col_prefix . 'platform_status'],
+        );
+        return kernel::single('ome_aftersale_merchantpickup')->resolveSubStatusLabel($data);
     }
     
     var $column_abnormal_status = '异常标识';

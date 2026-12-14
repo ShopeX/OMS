@@ -112,6 +112,7 @@ class ome_bill_label
         'SOMS_ONLY_REFUND_NORMAL' => ['label_name' => '仅退款正常', 'label_color' => 'LimeGreen', 'label_thumb' => '仅退正常'],
         'SOMS_ONLY_REFUND_ABNORMAL' => ['label_name' => '仅退款异常', 'label_color' => '#FF6B6B', 'label_thumb' => '仅退异常', 'label_desc' => '需人工处理'],
         'SOMS_ORDER_GROUPON' => ['label_name'=>'拼团订单', 'label_color'=>'#FF6A6A'], // 小红书超级合拍订单
+        'SOMS_DISCREET_SHIPPING' => ['label_name' => '保密发货', 'label_color' => 'DeepPink', 'label_to_delivery' => true],
     ];
 
     /**

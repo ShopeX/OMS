@@ -1292,11 +1292,13 @@ class ome_mdl_reship extends dbeav_model{
           $reshipObj->update(array('change_order_id'=>$order_sdf['order_id'],'change_status'=>'1'),array('reship_id'=>$reshipinfo['reship_id']));
 
           $topspeedLib = kernel::single('ome_order_platform_taobao_aftersale');
+          
           // 极速换货：17 提前建单不得调用平台确认收货
           $skipReturngoodsAgree = $topspeedLib->shouldSkipReturngoodsAgreeOnCreate($reshipinfo);
           if (!$skipReturngoodsAgree) {
               kernel::single('ome_service_aftersale')->returngoods_agree($reshipinfo['return_id']);
           }
+          
           $isTopspeedFlag = $topspeedLib->isTopspeedByFlagType(isset($reshipinfo['flag_type']) ? $reshipinfo['flag_type'] : 0);
           if ($isTopspeedFlag) {
               $topspeedLib->markTopspeedOnChangeOrder($order_sdf['order_id']);
@@ -1607,10 +1609,9 @@ class ome_mdl_reship extends dbeav_model{
         $branchLib = kernel::single('ome_branch');
         $wms_type = $branchLib->getNodetypBybranchId($reshipinfo['branch_id']);
         
-        //dispose
+        //dispose换货
         $memo = '';
-        if($reshipinfo['return_type'] =='change'){//换货
-            
+        if($reshipinfo['return_type'] =='change'){
             //是否换货完成生成新订单
             $is_create_order = false;
             
@@ -1720,15 +1721,25 @@ class ome_mdl_reship extends dbeav_model{
             }
             $Oreturn_products->update(array('status'=>'4','money'=>$totalmoney),array('return_id'=>$reshipinfo['return_id']));
             $oOperation_log->write_log('return@ome',$reshipinfo['return_id'],$memo);
+            
             //退货完成回写
             if ($change_order_sdf) {
                 $newmemo =' 生成了1张换货订单【'.$change_order_sdf['order_bn'].'】';
             }
+            
+            // 极速换货：提前建单时跳过了确认收货，质检完成后再请求平台
+            $topspeedFinishLib = kernel::single('ome_order_platform_taobao_aftersale');
+            if ($reshipinfo['return_type'] == 'change' && $topspeedFinishLib->shouldSkipReturngoodsAgreeOnCreate($reshipinfo)) {
+                kernel::single('ome_service_aftersale')->returngoods_agree($reshipinfo['return_id']);
+            }
+            
             kernel::single('ome_service_aftersale')->returngoods_confirm($reshipinfo['return_id']);
+            
             //退货确认完成
             kernel::single('ome_service_aftersale')->update_status($reshipinfo['return_id'],'','async',$newmemo);
-            
         }
+        
+        // log
         $oOperation_log->write_log('reship@ome',$reship_id,$memo);
 
         //生成售后单

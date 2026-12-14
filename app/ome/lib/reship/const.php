@@ -37,6 +37,7 @@ class ome_reship_const
     const __EDIT_RETURN_CODE = 0x00000200;
     const __EDIT_CHANGE_CODE = 0x00000400;
     const __YUANDANTUI = 0x00000800;
+    
     const __QZ_REFUND_CODE = 0x80000;
     
     // 退回物流单号重复
@@ -47,6 +48,9 @@ class ome_reship_const
     
     // 天猫【极速换货】
     const __TOPSPEED_EXCHANGE = 0x00004000;
+    
+    // 抖音【商家自取】
+    const __BUSINESS_TAKE_EXPRESS = 0x00008000;
     
     // 京东引凤标识（仅用于 reship/return_product 的 flag_type，不打 bill_label）
     const __YINFENG = 0x00200000;
@@ -121,6 +125,12 @@ class ome_reship_const
             // 天猫【极速换货】
             if($flag_type & ome_reship_const::__TOPSPEED_EXCHANGE){
                 $style = array('color'=>'#FFDEAD', 'msg'=>'天猫极速换货', 'flag'=>'极速换货');
+                $ret .= $this->getViewPanel($style['color'], $style['msg'], $style['flag']);
+            }
+            
+            // 抖音【商家自取】
+            if($flag_type & ome_reship_const::__BUSINESS_TAKE_EXPRESS){
+                $style = array('color'=>'#FF83FA', 'msg'=>'商家自取', 'flag'=>'商家自取');
                 $ret .= $this->getViewPanel($style['color'], $style['msg'], $style['flag']);
             }
             

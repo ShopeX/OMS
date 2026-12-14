@@ -138,8 +138,7 @@ class ome_finder_extend_filter_reship
                     'filtertype' => 'normal',
                     'filterdefault' => true,
                 ),
-                'flag_type_in' =>
-                    array(
+                'flag_type_in' => array(
                         'type' => array(
                             ome_reship_const::__REBACK_DELIVERY => '追回入库',
                             ome_reship_const::__REBACK_FAIL => '追回入库失败',
@@ -151,6 +150,7 @@ class ome_finder_extend_filter_reship
                             ome_reship_const::__RETURN_LOGI_DUP => '物流重复',
                             ome_reship_const::__PAID_EQUAL_AUTO_BLOCK => '实付不等',
                             ome_reship_const::__TOPSPEED_EXCHANGE => '极速换货',
+                            ome_reship_const::__BUSINESS_TAKE_EXPRESS => '商家自取',
                         ),
                         'label' => '标识',
                         'editable' => false,

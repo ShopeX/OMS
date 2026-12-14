@@ -62,6 +62,12 @@ class ome_sales_price{
     public function calculate($order_original_data,&$sales_data){
 
         $keepOrderItemAmount = defined('DISABLE_SALES_WORLD_PEACE_MODE');
+        
+        // 改SKU撤消发货失败：明细按实发旧SKU金额，销售单头仍是当前订单，禁止万金油抹平
+        if (!empty($order_original_data['__use_shipped_items_for_sales'])) {
+            $keepOrderItemAmount = true;
+        }
+        
         if(!$this->_check($order_original_data, $sales_data) && !$keepOrderItemAmount){
             $this->_worldPeaceMode($sales_data);
         }

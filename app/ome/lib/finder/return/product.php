@@ -258,7 +258,7 @@ class ome_finder_return_product{
         return $buttons;
     }
 
-    var $addon_cols = 'archive,source,order_id,delivery_id,shop_type,return_type,return_id,platform_status,flag_type,negotiate_sync_status,status';
+    var $addon_cols = 'archive,source,order_id,delivery_id,shop_type,return_type,return_id,platform_status,flag_type,negotiate_sync_status,status,extend_info';
     var $column_order_id = '订单号';
     var $column_order_id_width = '180';
     function column_order_id($row)
@@ -328,6 +328,19 @@ class ome_finder_return_product{
         }
         
         return self::$_platformStatus[$platform_status];
+    }
+
+    // SCRUM-8235 商家自取子状态（flag_type + extend_info）
+    var $column_merchant_pickup = '商家自取';
+    var $column_merchant_pickup_width = 120;
+    function column_merchant_pickup($row)
+    {
+        $data = array(
+            'flag_type' => $row[$this->col_prefix . 'flag_type'],
+            'extend_info' => $row[$this->col_prefix . 'extend_info'],
+            'platform_status' => $row[$this->col_prefix . 'platform_status'],
+        );
+        return kernel::single('ome_aftersale_merchantpickup')->resolveSubStatusLabel($data);
     }
     
     //退货单标识

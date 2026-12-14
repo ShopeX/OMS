@@ -252,8 +252,14 @@ class ome_refund_apply
             $data['create_time'] = time();
 
             // 经销店铺的单据，delivery_mode冗余到退款单申请表
-            if ($shop_info['delivery_mode'] == 'jingxiao') {
-                $data['delivery_mode'] = $shop_info['delivery_mode'];
+            $deliveryMode = $shop_info['delivery_mode'] ?? null;
+            foreach (kernel::servicelist('erpapi.service.aftersalev2.process') as $service) {
+                if (method_exists($service, 'resolveDeliveryMode')) {
+                    $service->resolveDeliveryMode($deliveryMode, $orderdata);
+                }
+            }
+            if ($deliveryMode == 'jingxiao') {
+                $data['delivery_mode'] = $deliveryMode;
             }
             
             if($refundapp->save($data))
@@ -1021,8 +1027,14 @@ class ome_refund_apply
         }
 
         // 经销店铺的单据，delivery_mode冗余到退款单申请表
-        if ($shop_info['delivery_mode'] == 'jingxiao') {
-            $sdf['delivery_mode'] = $shop_info['delivery_mode'];
+        $deliveryMode = $shop_info['delivery_mode'] ?? null;
+        foreach (kernel::servicelist('erpapi.service.aftersalev2.process') as $service) {
+            if (method_exists($service, 'resolveDeliveryMode')) {
+                $service->resolveDeliveryMode($deliveryMode, $orderData);
+            }
+        }
+        if ($deliveryMode == 'jingxiao') {
+            $sdf['delivery_mode'] = $deliveryMode;
         }
 
         // 更新

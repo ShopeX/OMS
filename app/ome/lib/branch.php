@@ -465,4 +465,29 @@ class ome_branch{
         }
         return $result;
     }
+    
+    /**
+     * 根据渠道ID获取WMS渠道关联的所有仓库ID
+     *
+     * @param string $wms_id 渠道ID
+     * @return array
+     */
+    public function getWmsChannelByWmsId($wms_id)
+    {
+        if(empty($wms_id)) {
+            return array();
+        }
+        
+        $mapList = app::get('ome')->model('branch_wms_channel')->getList('*', array('channel_id'=>$wms_id));
+        if (empty($mapList)) {
+            return array();
+        }
+        
+        $branchIds = array_column($mapList, 'branch_id');
+        
+        // 仓库列表
+        $branchList = app::get('ome')->model('branch')->getlist('branch_id,wms_id,branch_bn,name,type', array('branch_id'=>$branchIds));
+        
+        return $branchList;
+    }
 }
