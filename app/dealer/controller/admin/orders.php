@@ -28,12 +28,6 @@ class dealer_ctl_admin_orders extends desktop_controller
     
     private $_businessLib = null;
     
-    /**
-     * __construct
-     * @param mixed $app app
-     * @return mixed 返回值
-     */
-
     public function __construct($app)
     {
         parent::__construct($app);
@@ -42,10 +36,6 @@ class dealer_ctl_admin_orders extends desktop_controller
         $this->_businessLib = kernel::single('dealer_business');
     }
     
-    /**
-     * index
-     * @return mixed 返回值
-     */
     public function index()
     {
         $this->title = $this->name;
@@ -89,10 +79,6 @@ class dealer_ctl_admin_orders extends desktop_controller
         $this->finder('dealer_mdl_orders', $params);
     }
     
-    /**
-     * _views
-     * @return mixed 返回值
-     */
     public function _views()
     {
         $orderMdl = app::get('ome')->model('orders');
@@ -131,7 +117,7 @@ class dealer_ctl_admin_orders extends desktop_controller
     
     /**
      * 公共filter条件
-     * 
+     *
      * @return array
      */
     public function getFilters()
@@ -158,7 +144,7 @@ class dealer_ctl_admin_orders extends desktop_controller
     
     /**
      * 请求SMART
-     * 
+     *
      * @return void
      */
     public function batchPushSmart()
@@ -191,7 +177,7 @@ class dealer_ctl_admin_orders extends desktop_controller
     
     /**
      * Ajax请求SMART
-     * 
+     *
      * @return string
      */
     public function ajaxSyncSmart()

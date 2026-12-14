@@ -18,7 +18,7 @@
 /**
  * 分销退货单列表
  *
- * @author
+ * @author 
  * @version 2024.04.24
  */
 class dealer_ctl_admin_reship extends desktop_controller
@@ -26,22 +26,12 @@ class dealer_ctl_admin_reship extends desktop_controller
     var $name = "代发退货单";
     var $workground = "aftersale_center";
     
-    /**
-     * __construct
-     * @param mixed $app app
-     * @return mixed 返回值
-     */
-
     public function __construct($app)
     {
         parent::__construct($app);
     }
     
     //显示列表
-    /**
-     * index
-     * @return mixed 返回值
-     */
     public function index()
     {
         $_GET['view'] = intval($_GET['view']);
@@ -64,7 +54,7 @@ class dealer_ctl_admin_reship extends desktop_controller
     
     /**
      * 公共filter条件
-     * 
+     *
      * @return array
      */
     public function getFilters()
@@ -108,11 +98,6 @@ class dealer_ctl_admin_reship extends desktop_controller
         return $sub_menu;
     }
 
-    /**
-     * confirm
-     * @param mixed $reship_id ID
-     * @return mixed 返回值
-     */
     public function confirm($reship_id)
     {
         $reshipLib = kernel::single('ome_reship');

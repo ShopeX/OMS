@@ -18,17 +18,12 @@
 /**
  * ============================
  * @Author:   yaokangming
- * @Version:  1.0
+ * @Version:  1.0 
  * @DateTime: 2020/9/7 14:09:36
  * @describe: 经销商商品
  * ============================
  */
 class dealer_ctl_admin_goods extends desktop_controller {
-
-    /**
-     * index
-     * @return mixed 返回值
-     */
 
     public function index() {
         $actions = array(
@@ -55,7 +50,6 @@ class dealer_ctl_admin_goods extends desktop_controller {
     /*
      * 导出模板
     */
-
     public function exportTemplate()
     {
         header("Content-Type: text/csv");
@@ -84,18 +78,10 @@ class dealer_ctl_admin_goods extends desktop_controller {
         echo '"'.implode('","',$title).'"';
     }
 
-    /**
-     * 创建
-     * @return mixed 返回值
-     */
     public function create() {
         $this->display('admin/goods.html');
     }
 
-    /**
-     * 保存
-     * @return mixed 返回操作结果
-     */
     public function save() {
         if(empty($_POST['bs_id'])) {
             $this->splash('error', $this->url, '经销商必填');

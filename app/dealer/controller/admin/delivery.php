@@ -28,12 +28,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
     
     private $_businessLib = null;
     
-    /**
-     * __construct
-     * @param mixed $app app
-     * @return mixed 返回值
-     */
-
     public function __construct($app)
     {
         parent::__construct($app);
@@ -42,10 +36,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
         $this->_businessLib = kernel::single('dealer_business');
     }
     
-    /**
-     * index
-     * @return mixed 返回值
-     */
     public function index()
     {
         $this->title = $this->name;
@@ -120,10 +110,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
         $this->finder('dealer_mdl_delivery', $params);
     }
     
-    /**
-     * _views
-     * @return mixed 返回值
-     */
     public function _views()
     {
         //filter
@@ -163,7 +149,7 @@ class dealer_ctl_admin_delivery extends desktop_controller
     
     /**
      * 公共filter条件
-     * 
+     *
      * @return array
      */
     public function getFilters()
@@ -297,10 +283,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
         }
     }
     
-    /**
-     * back
-     * @return mixed 返回值
-     */
     public function back(){
         $this->begin();
         $is_super = kernel::single('desktop_user')->is_super();
@@ -494,7 +476,7 @@ class dealer_ctl_admin_delivery extends desktop_controller
     
     /**
      * 填写打回备注
-     * 
+     *
      * @param bigint $dly_id
      */
     public function showmemo($dly_id)
@@ -527,7 +509,7 @@ class dealer_ctl_admin_delivery extends desktop_controller
     
     /**
      * 强制撤销第三方仓储发货单
-     * 
+     *
      * return
      */
     public function deliveryCancel()
@@ -579,10 +561,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
         $this->end(true, '批量撤销发货单成功');
     }
     
-    /**
-     * toBatchSearch
-     * @return mixed 返回值
-     */
     public function toBatchSearch()
     {
         $base_filter = array(
@@ -652,10 +630,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
         echo json_encode($retArr),'ok.';exit;
     }
     
-    /**
-     * 获取SearchBranchids
-     * @return mixed 返回结果
-     */
     public function getSearchBranchids()
     {
         $channelObj = app::get('channel')->model('channel');
@@ -674,10 +648,10 @@ class dealer_ctl_admin_delivery extends desktop_controller
     
     /**
      * 加密字段显示明文
-     * 
+     *
      * @return void
      * @author
-     * */
+     **/
     public function showSensitiveData($delivery_id, $fieldType='')
     {
         $deliveryMdl = app::get('console')->model('delivery');
@@ -1099,10 +1073,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
         parent::dialog_batch('ome_mdl_delivery', false, 50, 'incr');
     }
     
-    /**
-     * ajaxSyncWms
-     * @return mixed 返回值
-     */
     public function ajaxSyncWms()
     {
         $deliveryObj = app::get('ome')->model('delivery');
@@ -1232,10 +1202,6 @@ class dealer_ctl_admin_delivery extends desktop_controller
         parent::dialog_batch('ome_mdl_delivery', false, 50, 'incr');
     }
     
-    /**
-     * ajaxDeliveryCancel
-     * @return mixed 返回值
-     */
     public function ajaxDeliveryCancel()
     {
         $deliveryObj = app::get('ome')->model('delivery');
