@@ -23,8 +23,7 @@ class pam_finder_log{
     {
         $this->vue_mode = $vue;
     }
-
-
+    
     public $column_event_time = '时间';
     public $column_event_time_width = '160';
     public $column_event_time_order = '10';
@@ -40,7 +39,7 @@ class pam_finder_log{
     }
 
     public $column_action = '动作';
-    public $column_action_width = '220';
+    public $column_action_width = '320';
     public $column_action_order = '20';
     /**
      * column_action
@@ -51,5 +50,4 @@ class pam_finder_log{
     public function column_action($row, $list) {
         return $row['event_data'];
     }
-
 }
