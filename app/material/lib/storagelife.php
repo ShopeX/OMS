@@ -21,7 +21,6 @@
  * @version 0.1
  */
 class material_storagelife{
-
     /**
      * 
      * 检查基础物料是否是保质期类型

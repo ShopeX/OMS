@@ -21,7 +21,6 @@
  * @version 0.1
  */
 class material_serial{
-
     /**
      * 
      * 检查基础物料是否是唯一码类型

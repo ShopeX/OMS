@@ -22,7 +22,6 @@
  */
 class material_material
 {
-    
     /**
      * 添加
      * @param mixed $params 参数
@@ -234,6 +233,7 @@ class material_material
                 );
                 $sourceMappingObj->insert($mappingData);
             }
+            
             //保存条码信息
             $sdf = array(
                 'bm_id' => $addData['bm_id'],
@@ -300,7 +300,6 @@ class material_material
                 'size'           => $_POST['size'],
                 'banner'         => $_POST['banner'],
             );
-            
             $basicMaterialExtObj->insert($addExtData);
             
             //保存物料库存信息
@@ -416,6 +415,7 @@ class material_material
             $err_msg = "必填信息不能为空";
             return false;
         }
+        
         //检查物料编号
         $basicMaterialObj  = app::get('material')->model('basic_material');
         $basicMaterialInfo = $basicMaterialObj->dump(array('material_bn' => $params['material_bn']),
@@ -456,25 +456,25 @@ class material_material
                 } else {
                     $sourceMappingObj->insert($mappingData);
                 }
+                
                 //是否有上架状态
                 $approve_status = $sourceMappingObj->getList('bm_id,channel_id', array(
                     'material_bn'    => $params['material_bn'],
                     'approve_status' => '1',
                 ));
                 if (count($approve_status) > 1) {
-	                $sourceMappingObj->update(['is_error'=>'1','last_modify'=>time()],
-		                ['material_bn' => $params['material_bn'],'approve_status'=>'1']);
+                    $sourceMappingObj->update(['is_error'=>'1','last_modify'=>time()],
+                        ['material_bn' => $params['material_bn'],'approve_status'=>'1']);
                 } else {
-	                $sourceMappingObj->update(['is_error'=>'0','last_modify'=>time()],
-		                ['material_bn' => $params['material_bn']]);
+                    $sourceMappingObj->update(['is_error'=>'0','last_modify'=>time()],
+                        ['material_bn' => $params['material_bn']]);
                 }
             }
             $err_msg = "当前新增的物料编码已存在，不能重复创建";
             return false;
         }
-        //检查物料条码
-        $barcode = app::get('material')->model('barcode')->getList('bm_id',
-            array('code' => $params['material_code'], 'type' => material_codebase::getBarcodeType()));
+        
+        // check
         if ($basicMaterialInfo) {
             $err_msg = "当前新增的物料条码已被使用，不能重复使用";
             return false;
