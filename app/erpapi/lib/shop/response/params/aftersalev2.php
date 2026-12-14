@@ -233,6 +233,14 @@ class erpapi_shop_response_params_aftersalev2 extends erpapi_shop_response_param
                     break;
                 case '3' :
                     if($returnProduct && $returnProduct['status']>=3 && $sdf['reship']) {
+                        // SCRUM-8235：已打商家自取标且平台仍为 7 的阶段更新放行（不并入 refund_version_change）
+                        $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+                        $pickupFields = isset($sdf['merchant_pickup_fields']) ? $sdf['merchant_pickup_fields'] : null;
+                        $platform_status = isset($sdf['platform_status']) ? $sdf['platform_status'] : '';
+                        if ($pickupLib->shouldUpdateStageOnly($sdf['reship'], $returnProduct, $pickupFields, $platform_status)) {
+                            break;
+                        }
+                        
                         return array('rsp'=>'fail', 'msg'=>'退货单已经生成,单号：' . $sdf['reship']['reship_bn']);
                     }
                     if($returnProduct && $returnProduct['is_fail'] == 'true') {

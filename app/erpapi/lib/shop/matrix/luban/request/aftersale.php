@@ -164,10 +164,15 @@ class erpapi_shop_matrix_luban_request_aftersale extends erpapi_shop_request_aft
                 $aftersale['receiver_address_id'] = intval($jdAddressInfo['contact_id']);
             }
         }elseif(empty($aftersale['receiver_address_id'])){
-            //使用默认退货地址
-            $addressInfo = $addressObj->dump(array('shop_id'=>$shop_id, 'cancel_def'=>'true'), '*');
-            
-            $aftersale['receiver_address_id'] = ($addressInfo['contact_id'] ? $addressInfo['contact_id'] : 0);
+            // SCRUM-8235：商家自取且非一件代发，不兜底默认退货地址
+            $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+            $skipDefaultAddr = $pickupLib->isMarked($aftersale) && !$pickupLib->isYjdfReship($aftersale);
+            if (!$skipDefaultAddr) {
+                //使用默认退货地址
+                $addressInfo = $addressObj->dump(array('shop_id'=>$shop_id, 'cancel_def'=>'true'), '*');
+                
+                $aftersale['receiver_address_id'] = ($addressInfo['contact_id'] ? $addressInfo['contact_id'] : 0);
+            }
         }
         
         //unset
@@ -178,6 +183,24 @@ class erpapi_shop_matrix_luban_request_aftersale extends erpapi_shop_request_aft
             $params = $this->_formatExchangeParams($aftersale, $status);
         }else{
             $params = $this->_formatReturnParams($aftersale, $status);
+        }
+
+        // SCRUM-8235：同意退货时，自取非一件代发不传 receiver_address_id，并告知矩阵 is_merchant_pickup
+        $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+        if ($status == '3'
+            && $pickupLib->isMarked($aftersale)
+            && !$pickupLib->isYjdfReship($aftersale)
+        ) {
+            unset($params['receiver_address_id'], $params['after_sale_address_detail']);
+            unset(
+                $params['receiver_name'],
+                $params['receiver_phone'],
+                $params['receiver_province'],
+                $params['receiver_city'],
+                $params['receiver_district'],
+                $params['receiver_address']
+            );
+            $params['is_merchant_pickup'] = 'true';
         }
         
         return $params;
@@ -1040,5 +1063,31 @@ class erpapi_shop_matrix_luban_request_aftersale extends erpapi_shop_request_aft
         }
         
         return $response;
+    }
+
+    /**
+     * SCRUM-8235 商家自取确认已取件（afterSale.fillLogistics send_type=3）
+     *
+     * @param array $data aftersale_id / company_code / tracking_no / order_bn
+     * @return array
+     */
+    public function fillLogistics($data)
+    {
+        $aftersaleId = isset($data['aftersale_id']) ? $data['aftersale_id'] : '';
+        $companyCode = isset($data['company_code']) ? trim((string)$data['company_code']) : '';
+        $trackingNo = isset($data['tracking_no']) ? trim((string)$data['tracking_no']) : '';
+        if ($aftersaleId === '' || $aftersaleId === null || $companyCode === '' || $trackingNo === '') {
+            return array('rsp' => 'fail', 'msg' => '确认已取件缺少售后单号或物流公司/运单号');
+        }
+
+        $params = array(
+            'aftersale_id' => is_numeric($aftersaleId) ? intval($aftersaleId) : $aftersaleId,
+            'send_type' => 3,
+            'company_code' => $companyCode,
+            'tracking_no' => $trackingNo,
+        );
+        $title = '店铺(' . $this->__channelObj->channel['name'] . ')商家自取确认已取件,售后单号:' . $aftersaleId;
+        $primaryBn = !empty($data['order_bn']) ? $data['order_bn'] : (string)$aftersaleId;
+        return $this->__caller->call(SHOP_AFTERSALE_FILL_LOGISTICS, $params, array(), $title, 10, $primaryBn);
     }
 }

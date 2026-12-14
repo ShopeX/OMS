@@ -335,7 +335,13 @@ class erpapi_shop_matrix_pinduoduo_response_order extends erpapi_shop_response_o
         if ($this->_hasDirectMailActivityTag()) {
             $plugins[] = 'orderlabels';
         }
-
+        
+        // 保密发货标签需要响应平台的 1/0 更新，不能依赖订单是否可发货。
+        $hasPrivacyDeliveryTag = $this->_hasPrivacyDeliveryTag();
+        if ($hasPrivacyDeliveryTag) {
+            $plugins[] = 'orderlabels';
+        }
+        
         return $plugins;
     }
 
@@ -581,5 +587,24 @@ class erpapi_shop_matrix_pinduoduo_response_order extends erpapi_shop_response_o
                 $this->_operationSel = 'close';
             }
         }
+    }
+
+    /**
+     * 判断平台是否明确下发保密发货标签
+     */
+    private function _hasPrivacyDeliveryTag()
+    {
+        $orderTagList = isset($this->_ordersdf['extend_field']['order_tag_list']) ? $this->_ordersdf['extend_field']['order_tag_list'] : [];
+        if (!is_array($orderTagList)) {
+            return false;
+        }
+        
+        foreach ($orderTagList as $tag) {
+            if (is_array($tag) && isset($tag['name']) && $tag['name'] === 'privacy_delivery') {
+                return true;
+            }
+        }
+        
+        return false;
     }
 }

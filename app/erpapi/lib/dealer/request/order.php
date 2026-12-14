@@ -221,12 +221,16 @@ class erpapi_dealer_request_order extends erpapi_dealer_request_abstract
             $rs['msg'] = 'no params';
             return $rs;
         }
-        $callback = array(
-            'class' => get_class($this),
-            'method' => 'callback',
-        );
         $title = '店铺('.$this->__channelObj->channel['name'].')更新[交易收货人信息]:'.$params['receiver_name'].'(订单号:'.$order['order_bn'].')';
-        $rs = $this->__caller->call(SHOP_UPDATE_TRADE_SHIPPING_ADDRESS_RPC,$params,$callback,$title,10,$order['order_bn']);
+        // 改为同步(realtime)请求：异步回调报文会把收件人姓名/手机号/地址明文带到 proxy 回调链路，同步接口返回即结果，不再产生 async_callback 报文
+        $callback_params = array(
+            'method'        => SHOP_UPDATE_TRADE_SHIPPING_ADDRESS_RPC,
+            'obj_bn'        => $order['order_bn'],
+            'request_title' => $title,
+        );
+        $rs = $this->__caller->call(SHOP_UPDATE_TRADE_SHIPPING_ADDRESS_RPC,$params,array(),$title,10,$order['order_bn']);
+        // 同步返回后在本请求内完成原异步回调的失败登记/报警处理
+        $rs = $this->callback($rs, $callback_params);
         return $rs;
     }
 

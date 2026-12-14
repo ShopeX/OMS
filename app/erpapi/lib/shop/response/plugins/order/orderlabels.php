@@ -336,7 +336,7 @@ class erpapi_shop_response_plugins_order_orderlabels extends erpapi_shop_respons
                     ];
                 }
             }
-
+            
             // 拼多多直邮活动标签：1 打标，明确下发 0 时清除历史标签。
             if ($platform->_ordersdf['shop_type'] === 'pinduoduo'){
                 foreach($order_tag_list as $tag){
@@ -354,6 +354,26 @@ class erpapi_shop_response_plugins_order_orderlabels extends erpapi_shop_respons
                             'label_action' => 'del',
                         ];
                     }
+                    break;
+                }
+                
+                // 拼多多保密发货标签：1 打标，明确下发 0 时清除历史标签。
+                foreach ($order_tag_list as $tag) {
+                    if ($tag['name'] !== 'privacy_delivery') {
+                        continue;
+                    }
+                    
+                    if (in_array($tag['value'], [1, '1'], true)) {
+                        $labels[] = [
+                            'label_code' => 'SOMS_DISCREET_SHIPPING',
+                        ];
+                    } elseif (in_array($tag['value'], [0, '0'], true)) {
+                        $labels[] = [
+                            'label_code'   => 'SOMS_DISCREET_SHIPPING',
+                            'label_action' => 'del',
+                        ];
+                    }
+                    
                     break;
                 }
             }

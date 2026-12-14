@@ -269,6 +269,13 @@ class erpapi_shop_matrix_luban_response_aftersalev2 extends erpapi_shop_response
         if (isset($sdf['real_refund_amount']) && $sdf['real_refund_amount'] !== '' && is_numeric($sdf['real_refund_amount'])) {
             $sdf['real_refund_amount'] = sprintf('%.2f', $sdf['real_refund_amount'] / 100);
         }
+        
+        // SCRUM-8235 抖店商家自取：extend_field.merchant_pickup_info（对象不存在则不下发）
+        $extendFields = is_array($sdf['extend_field']) ? $sdf['extend_field'] : array();
+        $merchantPickup = kernel::single('ome_aftersale_merchantpickup')->parseFromExtendField($extendFields);
+        if ($merchantPickup !== null) {
+            $sdf['merchant_pickup_fields'] = $merchantPickup;
+        }
 
         return $sdf;
     }

@@ -273,6 +273,13 @@ class erpapi_wms_request_goods extends erpapi_wms_request_abstract
         if (isset($sdf['inventory_type']) && !empty($sdf['inventory_type'])) {
             $params['inventory_type'] = $sdf['inventory_type'];
         }
+        
+        // 货主编码
+        if (isset($sdf['owner_code']) && $sdf['owner_code']) {
+            $params['ownerCode'] = $sdf['owner_code'];
+        }
+        
+        // request
         $rs = $this->__caller->call(WMS_STOCK_QUERY, $params, [],$title,10,$sdf['wms_branch_bn']);
         if(isset($rs['data'])) {
             $data = @json_decode($rs['data'], 1);

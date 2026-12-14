@@ -702,7 +702,14 @@ class erpapi_shop_response_aftersalev2 extends erpapi_shop_response_abstract {
             $this->__apilog['result']['msg'] = '没有订单' . $sdf['order_bn'];
             return false;
         }
-        
+    
+        // service扩展点：店铺转自发后，历史经销单（order_type='platform'）售后仍按经销链路处理
+        foreach (kernel::servicelist('erpapi.service.aftersalev2.process') as $service) {
+            if (method_exists($service, 'resolveDeliveryMode')) {
+                $service->resolveDeliveryMode($sdf['shop']['delivery_mode'], $tgOrder);
+            }
+        }
+
         $sdf['order'] = $tgOrder;
 
         // 兼容换了又退

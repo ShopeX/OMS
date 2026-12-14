@@ -99,6 +99,19 @@ class erpapi_wms_matrix_qimen_request_reship extends erpapi_wms_request_reship
             $params['extendProps'] = json_encode($extend_props);
         }
 
+        // SCRUM-8235：商家自取退货入库单 order_flag 追加大写 VISIT（不覆盖已有标记）
+        $flagType = isset($sdf['flag_type']) ? (int)$sdf['flag_type'] : 0;
+        if ($flagType & ome_reship_const::__BUSINESS_TAKE_EXPRESS) {
+            $flags = array();
+            if (!empty($params['order_flag'])) {
+                $flags = preg_split('/[\^,]/', (string)$params['order_flag'], -1, PREG_SPLIT_NO_EMPTY);
+            }
+            if (!in_array('VISIT', $flags, true)) {
+                $flags[] = 'VISIT';
+            }
+            $params['order_flag'] = implode('^', $flags);
+        }
+
         return $params;
     }
 }

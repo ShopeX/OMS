@@ -451,7 +451,18 @@ class erpapi_shop_response_process_aftersalev2 {
         if ($shop_info['delivery_mode'] == 'jingxiao') {
             $data['delivery_mode'] = $shop_info['delivery_mode'];
         }
-
+        
+        // service扩展点：店铺转自发后，历史经销单售后仍归入经销列表（与入口 aftersalev2.php::add 同一 ID）
+        $deliveryMode = $data['delivery_mode'] ?? ($sdf['shop']['delivery_mode'] ?? ($shop_info['delivery_mode'] ?? null));
+        foreach (kernel::servicelist('erpapi.service.aftersalev2.process') as $service) {
+            if (method_exists($service, 'resolveDeliveryMode')) {
+                $service->resolveDeliveryMode($deliveryMode, $sdf['order']);
+            }
+        }
+        if ($deliveryMode === 'jingxiao') {
+            $data['delivery_mode'] = $deliveryMode;
+        }
+        
         $bmIds = array();
         if($sdf['refund_item_list']) {
             $arrProduct = array();
@@ -1264,6 +1275,10 @@ class erpapi_shop_response_process_aftersalev2 {
             'jsrefund_flag'   => ($sdf['jsrefund_flag'] ? $sdf['jsrefund_flag'] : '0'), //极速退款标识
             'refund_shipping_fee'=>$sdf['refund_shipping_fee'],
         );
+        
+        // SCRUM-8235：创建/更新时合并商家自取 flag_type + extend_info（跳过上线前平台 7 无标补写）
+        kernel::single('ome_aftersale_merchantpickup')->mergeOnWrite($data, $sdf, null);
+        
         if($sdf['refund_to_returnProduct']) {
             $data['source'] = 'refund';
             $data['flag_type'] = $data['flag_type'] | ome_reship_const::__LANJIE_RUKU;
@@ -1477,6 +1492,18 @@ class erpapi_shop_response_process_aftersalev2 {
                 kernel::database()->commit();
                 break;
             case '3':
+                // SCRUM-8235：已有自取标 + 平台仍为 7 的阶段更新，只改 flag_type/extend_info，不重建退货单
+                $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+                $pickupFields = isset($sdf['merchant_pickup_fields']) ? $sdf['merchant_pickup_fields'] : null;
+                $platform_status = isset($sdf['platform_status']) ? $sdf['platform_status'] : '';
+                if (!empty($sdf['reship'])) {
+                    $shouldUpdateStageOnly = $pickupLib->shouldUpdateStageOnly($sdf['reship'], $returnProduct, $pickupFields, $platform_status);
+                    if ($shouldUpdateStageOnly) {
+                        $pickupLib->updatePersistFields($sdf, $pickupFields, '商家自取阶段更新');
+                        break;
+                    }
+                }
+
                 $sdf['return_product']['status'] = $sdf['status'];
                 $upData = array('status'=>$sdf['status'],'last_modified'=>time());
                 
@@ -1486,6 +1513,8 @@ class erpapi_shop_response_process_aftersalev2 {
                     $upData['is_modify'] = 'true';
                 }
                 
+                $pickupLib->mergeOnWrite($upData, $sdf, $returnProduct);
+                
                 $result = $modelReturnProduct->update($upData, array('return_id'=>$returnProduct['return_id'], 'status|noequal'=>$sdf['status']));
                 if(!is_bool($result)) {
                     $this->_dealReship($sdf);
@@ -1494,6 +1523,10 @@ class erpapi_shop_response_process_aftersalev2 {
                 break;
             case '4':
                 if($returnProduct['status'] == '4') {
+                    // 终态仍可能推送商家自取阶段字段（如 pickup_stage=4）
+                    if (!empty($sdf['merchant_pickup_fields'])) {
+                        kernel::single('ome_aftersale_merchantpickup')->updatePersistFields($sdf, $sdf['merchant_pickup_fields'], '商家自取终态字段同步');
+                    }
                     break;
                 }
                 $msg = '';
@@ -1541,9 +1574,19 @@ class erpapi_shop_response_process_aftersalev2 {
                     $upData['real_refund_amount'] = $sdf['real_refund_amount'];
                 }
                 
+                kernel::single('ome_aftersale_merchantpickup')->mergeOnWrite($upData, $sdf, $returnProduct);
+                
                 $rs = $modelReturnProduct->update($upData, array('return_id'=>$returnProduct['return_id'], 'status|noequal'=>'4'));
                 if(is_bool($rs)) {
                     break;
+                }
+                if (!empty($sdf['merchant_pickup_fields']) && !empty($sdf['reship'])) {
+                    $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+                    $pickupCols = $pickupLib->toPersistPatch($sdf['reship'], $sdf['merchant_pickup_fields']);
+                    if ($sdf['platform_status']) {
+                        $pickupCols['platform_status'] = $sdf['platform_status'];
+                    }
+                    $reshipObj->update($pickupCols, array('reship_id'=>$sdf['reship']['reship_id']));
                 }
                 $operateLog->write_log('return@ome', $returnProduct['return_id'],'线上已完成,请进行收货/质检等操作'.$msg);
                 $reship = $reshipObj->db_dump(['return_id'=>$returnProduct['return_id']], 'reship_id,is_check,return_type');
@@ -1687,7 +1730,16 @@ class erpapi_shop_response_process_aftersalev2 {
                         'outer_lastmodify' => $sdf['modified'],
                         'last_modified' => time(),
                     );
+                    
+                    kernel::single('ome_aftersale_merchantpickup')->mergeOnWrite($updateSdf, $sdf, $returnProduct);
+                    
                     $modelReturnProduct->update($updateSdf, array('return_id'=>$returnProduct['return_id']));
+                    if (!empty($sdf['merchant_pickup_fields']) && !empty($sdf['reship']['reship_id'])) {
+                        $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+                        $pickupCols = $pickupLib->toPersistPatch($sdf['reship'], $sdf['merchant_pickup_fields']);
+                        $pickupCols['platform_status'] = $sdf['platform_status'];
+                        $reshipObj->update($pickupCols, array('reship_id'=>$sdf['reship']['reship_id']));
+                    }
                 }
                 
                 //退换货自动审批(系统-->退换货自动审核设置-->是否启用退换货自动审批)
@@ -2096,6 +2148,14 @@ class erpapi_shop_response_process_aftersalev2 {
             'jsrefund_flag'   => ($sdf['jsrefund_flag'] ? '1' : '0'), //极速退款标识（reship 仅允许 0/1）
             'refund_shipping_fee'   => $sdf['refund_shipping_fee'] ?: 0, //退运费金额
         );
+        
+        // 报文无自取对象时，从已打标售后申请单继承 extend_info 自取信息到退货单
+        $pickupLib = kernel::single('ome_aftersale_merchantpickup');
+        $isMarkedReturn = !empty($returnProduct) && $pickupLib->isMarked($returnProduct);
+        if (empty($sdf['merchant_pickup_fields']) && $isMarkedReturn) {
+            $sdf['merchant_pickup_fields'] = array_merge(array('is_merchant_pickup' => 'true'), $pickupLib->extractPickupFromRow($returnProduct));
+        }
+        $pickupLib->mergeOnWrite($data, $sdf, $returnProduct ?: null);
         
         //组织架构ID
         if(isset($sdf['cos_id'])){

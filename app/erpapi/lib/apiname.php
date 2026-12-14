@@ -546,6 +546,7 @@ define('SHOP_AFTERSALE_EXCHANGE_REFUSE', 'store.exchange2.refuse'); //拒绝换�
 define('SHOP_SKU_SET_SELL_TYPE', 'store.item.sku.set'); //设置SKU区域库存发货时效
 define('SHOP_GET_ADDRESS_LIST', 'store.address.list.get'); //拉取商家退货地址列表
 define('SHOP_AFTERSALE_RETURN_REMARK', 'store.aftersale.order.remark'); //同步京东审核意见给到抖音平台
+define('SHOP_AFTERSALE_FILL_LOGISTICS', 'store.aftersale.fill.logistics'); // SCRUM-8235 抖店商家自取确认已取件（afterSale.fillLogistics send_type=3）
 define('SHOP_GET_PRODUCT_SUGGESTION_LIST', 'store.items.suggestion.get'); // 查询诊断商品列表及其处理建议
 
 //[得物]出价列表
