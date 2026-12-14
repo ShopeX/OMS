@@ -17,27 +17,34 @@
     <permissions>
          <permission id="archive_set">归档设置</permission>
          <permission id="archive_search">归档设置</permission>
-		 <permission id="archive_log">归档日志</permission>
+         <permission id="archive_log">归档日志</permission>
+         <permission id="archive_delivery">发货单</permission>
+         <permission id="archive_refund_apply">退款申请单</permission>
+         <permission id="archive_return_product">售后申请单</permission>
+         <permission id="archive_reship">退换货单</permission>
+         <permission id="archive_sales">销售单</permission>
+         <permission id="archive_aftersale">售后单</permission>
     </permissions>  
-	<workground name="订单管理" id="order_center" order="100" icon="icon-dingdanguanli-01">
-        
+    <workground name="订单管理" id="order_center" order="100" icon="icon-dingdanguanli-01">
         <menugroup name="订单查看" en="order-view">
-           
-			<menu controller='order' action='search' permission='archive_search' display='true' order='10000101'>归档订单</menu>
-			
-        </menugroup> 
-        
-       
+            <menu controller='order' action='search' permission='archive_search' display='true' order='10000101'>归档订单</menu>
+        </menugroup>
     </workground>
     <workground name="系统设置" id="setting_tools"  order="1100" icon="icon-xitongshezhi-01">
-        
         <menugroup name="归档设置" en="archive-set">
             <menu controller='order' action='index' permission='archive_set' display='true' order='10000100' target="/m-archive/order/index">数据归档设置</menu>
-			<!--<menu controller='order' action='search' permission='archive_search' display='true' order='10000101'>数据归档查询</menu>-->
-			<menu controller='log' action='index' permission='archive_log' display='true' order='10000102' target="/m-archive/log/index">数据归档日志</menu>
-        </menugroup> 
-        
-       
+            <!--<menu controller='order' action='search' permission='archive_search' display='true' order='10000101'>数据归档查询</menu>-->
+            <menu controller='log' action='index' permission='archive_log' display='true' order='10000102' target="/m-archive/log/index">数据归档日志</menu>
+        </menugroup>
     </workground>
-   
+    <workground name="单据报表" id="invoice_center" order="1200" icon="icon-danjubaobiao-01">
+        <menugroup name="历史归档数据" en="sales-statement">
+            <menu controller='delivery' action='search' permission='archive_delivery' display='true' order='20000101' target="/m-archive/delivery/search">发货单</menu>
+            <menu controller='refund_apply' action='search' permission='archive_refund_apply' display='true' order='30000101' target="/m-archive/refund-apply/search">退款申请单</menu>
+            <menu controller='return_product' action='search' permission='archive_return_product' display='true' order='40000101' target="/m-archive/return-product/search">售后申请单</menu>
+            <menu controller='reship' action='search' permission='archive_reship' display='true' order='50000101' target="/m-archive/reship/search">退换货单</menu>
+            <menu controller='sales' action='search' permission='archive_sales' display='true' order='60000101' target="/m-archive/sales/search">销售单</menu>
+            <menu controller='aftersale' action='search' permission='archive_aftersale' display='true' order='70000101' target="/m-archive/aftersale/search">售后单</menu>
+        </menugroup>
+    </workground>
 </desktop>

@@ -39,8 +39,11 @@ $db['sales'] = array(
             'label'    => '订单号',
         ),
         'order_bn'           => array(
-            'type'  => 'varchar(32)',
-            'label' => '订单号',
+            'type'            => 'varchar(32)',
+            'label'           => '订单号',
+            'in_list'         => true,
+            'default_in_list' => true,
+            'width'           => 140,
         ),
         'iostock_bn'           => array(
             'type'            => 'varchar(32)',

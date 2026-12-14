@@ -30,7 +30,7 @@ $db['delivery']=array (
     array (
       'type' => 'table:shop@ome',
       'label' => '来源店铺',
-      'width' => 75,
+      'width' => 120,
       'editable' => false,
       'in_list' => true,
       'filtertype' => 'normal',
@@ -85,7 +85,7 @@ $db['delivery']=array (
       'label' => '发货单号',
       'comment' => '配送流水号',
       'editable' => false,
-      'width' =>140,
+      'width' => 140,
       'searchtype' => 'nequal',
       'filtertype' => 'normal',
       'filterdefault' => true,
@@ -93,14 +93,13 @@ $db['delivery']=array (
       'default_in_list' => true,
       'is_title' => true,
     ),
-
     'member_id' =>
     array (
       'type' => 'table:members@ome',
       'label' => '会员用户名',
       'comment' => '订货会员ID',
       'editable' => false,
-      'width' =>75,
+      'width' => 210,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -114,7 +113,7 @@ $db['delivery']=array (
       'editable' => false,
       'in_list' => true,
     ),
-	'cost_protect' =>
+    'cost_protect' =>
     array (
        'type' => 'money',
       'default' => '0',
@@ -139,7 +138,7 @@ $db['delivery']=array (
       'comment' => '配送方式(货到付款、EMS...)',
       'editable' => false,
       'in_list' => true,
-      'width' =>65,
+      'width' => 90,
       'default_in_list' => true,
       'is_title' => true,
     ),
@@ -158,7 +157,7 @@ $db['delivery']=array (
       'label' => '物流公司',
       'comment' => '物流公司名称',
       'editable' => false,
-      'width' =>75,
+      'width' => 90,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -168,12 +167,12 @@ $db['delivery']=array (
       'label' => '物流单号',
       'comment' => '物流单号',
       'editable' => false,
-      'width' =>110,
+      'width' => 160,
       'in_list' => true,
       'default_in_list' => true,
-	  'filtertype' => 'normal',
+      'filtertype' => 'normal',
       'filterdefault' => true,
-	  'searchtype' => 'nequal',
+      'searchtype' => 'nequal',
     ),
     'logi_number' => 
     array (
@@ -202,7 +201,7 @@ $db['delivery']=array (
       'searchtype' => 'tequal',
       'filtertype' => 'normal',
       'filterdefault' => true,
-      'width' =>75,
+      'width' => 180,
       'in_list' => true,
       'default_in_list' => true,
       'sdfpath' => 'consignee/name',
@@ -215,7 +214,7 @@ $db['delivery']=array (
       'editable' => false,
       'filtertype' => 'normal',
       'filterdefault' => true,
-      'width' =>130,
+      'width' => 260,
       'in_list' => true,
       'default_in_list' => true,
       'sdfpath' => 'consignee/area',
@@ -248,7 +247,7 @@ $db['delivery']=array (
       'comment' => '收货人地址',
       'editable' => false,
       'filtertype' => 'normal',
-      'width' =>150,
+      'width' => 260,
       'in_list' => true,
       'sdfpath' => 'consignee/addr',
     ),
@@ -258,7 +257,7 @@ $db['delivery']=array (
       'label' => '收货邮编',
       'comment' => '收货人邮编',
       'editable' => false,
-      'width' =>75,
+      'width' => 90,
       'in_list' => true,
       'default_in_list' => true,
       'sdfpath' => 'consignee/zip',
@@ -336,6 +335,7 @@ $db['delivery']=array (
       'filtertype' => 'normal',
       'filterdefault' => true,
       'in_list' => true,
+      'default_in_list' => true,
       'panel_id' => 'delivery_finder_top',
     ),
     'last_modified' =>
@@ -378,7 +378,7 @@ $db['delivery']=array (
       'type' => 'table:operation_organization@ome',
       'label' => '运营组织',
       'editable' => false,
-      'width' => 60,
+      'width' => 110,
       'filtertype' => 'normal',
       'filterdefault' => true,
       'in_list' => true,
@@ -388,7 +388,7 @@ $db['delivery']=array (
     array (
       'type' => 'varchar(50)',
       'label' => '店铺类型',
-      'width' => 75,
+      'width' => 110,
       'editable' => false,
     ),
     'betc_id' => array(
@@ -426,7 +426,6 @@ $db['delivery']=array (
         0 => 'status',
       ),
     ),
-    
     'ind_delivery_time' =>
     array(
         'columns' =>

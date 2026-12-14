@@ -27,7 +27,6 @@ $db['reship']=array (
       'extra' => 'auto_increment',
       'comment' => '退换货ID',
     ),
-   
     'reship_bn' =>
     array (
       'type' => 'varchar(32)',
@@ -38,7 +37,7 @@ $db['reship']=array (
       'searchtype' => 'has',
       'filterdefault' => true,
       'filtertype' => 'normal',
-      'width' =>200,
+      'width' => 200,
       'in_list' => true,
       'default_in_list' => true,
       'is_title' => true,
@@ -49,7 +48,7 @@ $db['reship']=array (
       'label' => '订单号',
       'comment' => '订单号',
       'editable' => false,
-      'width' =>200,
+      'width' => 200,
       'in_list' => false,
       'default_in_list' => false,
     ),
@@ -62,11 +61,10 @@ $db['reship']=array (
       'comment' => '配送费用',
       'editable' => false,
       'filtertype' => 'number',
-      'width' =>75,
+      'width' => 110,
       'in_list' => true,
       'default_in_list' => true,
     ),
-   
     'delivery' =>
     array (
       'type' => 'varchar(20)',
@@ -74,12 +72,10 @@ $db['reship']=array (
       'comment' => '配送方式(货到付款、EMS...)',
       'editable' => false,
       'filtertype' => 'normal',
-      'width' =>110,
+      'width' => 110,
       'in_list' => true,
       'default_in_list' => true,
     ),
-    
-    
     'return_logi_name' =>
     array (
       'type' => 'varchar(100)',
@@ -87,7 +83,7 @@ $db['reship']=array (
       'comment' => '退回物流公司名称',
       'editable' => false,
       'filtertype' => 'normal',
-      'width' =>75,
+      'width' => 130,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -100,7 +96,7 @@ $db['reship']=array (
       'searchtype' => 'has',
       'filtertype' => 'normal',
       'filterdefault' => true,
-      'width' =>130,
+      'width' => 130,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -111,7 +107,7 @@ $db['reship']=array (
       'comment' => '收货人姓名',
       'editable' => false,
       'filtertype' => 'normal',
-      'width' =>180,
+      'width' => 180,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -122,7 +118,7 @@ $db['reship']=array (
       'comment' => '收货人地区',
       'editable' => false,
       'filtertype' => 'normal',
-      'width' =>75,
+      'width' => 260,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -133,7 +129,7 @@ $db['reship']=array (
       'comment' => '收货人地址',
       'editable' => false,
       'filtertype' => 'normal',
-      'width' =>180,
+      'width' => 180,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -154,7 +150,7 @@ $db['reship']=array (
       'editable' => false,
       'filtertype' => 'normal',
       'in_list' => true,
-      'width' =>180,
+      'width' => 180,
     ),
     'ship_mobile' =>
     array (
@@ -164,9 +160,8 @@ $db['reship']=array (
       'editable' => false,
       'filtertype' => 'normal',
       'in_list' => true,
-      'width' =>180,
+      'width' => 180,
     ),
-   
     't_begin' =>
     array (
       'type' => 'time',
@@ -212,7 +207,7 @@ $db['reship']=array (
       'comment' => '状态',
       'editable' => false,
       'label' => '状态',
-      'width' =>65,
+      'width' => 90,
       'in_list' => false,
       'default_in_list' => false,
     ),
@@ -238,7 +233,7 @@ $db['reship']=array (
       'comment' => '当前状态',
       'editable' => false,
       'label' => '当前状态',
-      'width' =>65,
+      'width' => 110,
       'in_list' => true,
       'default_in_list' => true,
     ),
@@ -274,7 +269,6 @@ $db['reship']=array (
       'label' => '最后合计金额',
       'width' => 130,
     ),
-    
     'return_id' =>
     array (
       'type' => 'int unsigned',
@@ -288,7 +282,7 @@ $db['reship']=array (
     array (
       'type' => 'longtext',
       'editable' => false,
-	  'label' => '收货/质检原因',
+      'label' => '收货/质检原因',
     ),
     'return_type' =>
     array (
@@ -296,14 +290,14 @@ $db['reship']=array (
       array (
         'return' => '退货',
         'change' => '换货',
-		'refuse' => '拒收退货',
+        'refuse' => '拒收退货',
       ),
       'default' => 'return',
       'required' => true,
       'comment' => '退换货类型',
       'editable' => false,
       'label' => '退换货类型',
-      'width' =>65,
+      'width' => 120,
       'in_list' => true,
       'default_in_list' => true,
       'filtertype' => true,
@@ -315,26 +309,23 @@ $db['reship']=array (
         0 => '未生成',
         1 => '已生成',
         2 => '不生成',
-
       ),
       'default'=>'0',
       'comment' => '换货订单状态',
       'editable' => false,
       'label' => '换货订单状态',
-      'width' =>65,
+      'width' => 120,
       'in_list' => true,
-
     ),
     'shop_id' =>
     array (
       'type' => 'table:shop@ome',
       'label' => '来源店铺',
-      'width' => 75,
+      'width' => 110,
       'editable' => false,
       'in_list' => true,
       'filtertype' => 'normal',
     ),
-    
     'change_amount' => array(
       'type' => 'money',
       'label' => app::get('ome')->_('换出金额'),
@@ -347,7 +338,6 @@ $db['reship']=array (
         'in_list' => true,
         'default' => 0,
     ),
-    
     'branch_id' =>
     array (
         'type' => 'table:branch@ome',
@@ -355,10 +345,8 @@ $db['reship']=array (
         'in_list' => true,
       'label'=>'仓库',
       'comment'=>'仓库',
-
     ),
-   
-'source' =>
+    'source' =>
     array (
       'type' => 'varchar(50)',
       'default' => 'local',
@@ -384,8 +372,7 @@ $db['reship']=array (
       'filtertype' => 'normal',
       'filterdefault' => true,
     ),
-    
-     'check_time' =>
+    'check_time' =>
     array (
       'type' => 'time',
       'comment' => '单据审核时间',
@@ -401,11 +388,9 @@ $db['reship']=array (
       'label'=>'换货仓库ID',
       'comment'=>'换货仓库ID',
     ),
-   
     'change_order_id' =>
     array (
     'type' => 'int unsigned',
-
     'default' => 0,
     'editable' => false,
     'label' => '换货订单ID',
@@ -414,17 +399,14 @@ $db['reship']=array (
     array (
       'type' => 'varchar(50)',
       'label' => '店铺类型',
-      'width' => 75,
+      'width' => 110,
       'editable' => false,
       'in_list' => true,
     ),
-    
-
 ),
   'comment' => '退换货单表',
   'index' =>
   array (
-    
     'ind_reship_bn_shop' =>
     array (
         'columns' =>
@@ -448,7 +430,6 @@ $db['reship']=array (
           0 => 'return_type',
         ),
     ),
-    
     'ind_t_begin' =>
     array (
         'columns' =>
@@ -456,7 +437,6 @@ $db['reship']=array (
           0 => 't_begin',
         ),
     ),
-    
     'ind_return_logi_no' =>
     array (
       'columns' =>

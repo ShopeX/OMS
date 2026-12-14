@@ -28,14 +28,14 @@ $db['refund_apply']=array (
     ),
     'refund_apply_bn' =>
     array (
-      
       'type' => 'varchar(32)',
       'required' => true,
       'default' => '',
       'label' => '退款申请单号',
-      'width' => 140,
+      'width' => 150,
       'editable' => false,
       'in_list' => true,
+      'default_in_list' => true,
       'is_title' => true,
       'filtertype' => 'normal',
       'filterdefault' => true,
@@ -96,7 +96,7 @@ $db['refund_apply']=array (
       'in_list' => true,
       'default_in_list' => true,
       'label' => '申请退款金额',
-      'width' => '70',
+      'width' => 130,
     ),
     'refunded' =>
     array (
@@ -105,9 +105,8 @@ $db['refund_apply']=array (
       'in_list' => true,
       'default_in_list' => true,
       'label' => '已退款金额',
-      'width' => '70',
+      'width' => 130,
     ),
-    
     'memo' =>
     array (
       'type' => 'text',
@@ -137,7 +136,6 @@ $db['refund_apply']=array (
       'editable' => false,
       'in_list' => true,
     ),
-    
     'status' =>
     array (
       'type' =>
@@ -158,28 +156,26 @@ $db['refund_apply']=array (
       'filtertype' => 'normal',
       'filterdefault' => true,
     ),
-    
     'shop_id' =>
     array (
       'type' => 'table:shop@ome',
       'label' => '来源店铺',
-      'width' => 75,
+      'width' => 110,
       'editable' => false,
       'in_list' => true,
+      'default_in_list' => true,
       'filtertype' => 'normal',
       'filterdefault' => true,
     ),
     'return_id' => 
     array(
       'type' => 'int unsigned',
-      //'required' => true,
       'editable' => false,
       'comment' => '售后ID',
     ),
     'reship_id' =>
     array(
       'type' => 'int(10)',
-
       'editable' => false,
       'comment' => '退换货ID',
     ),        
@@ -217,14 +213,14 @@ $db['refund_apply']=array (
       'editable' => false,
       'label' => '来源',
       'in_list' => true,
+      'default_in_list' => true,
       'filterdefault' => true,
     ),
-       
      'shop_type' =>
     array (
       'type' => 'varchar(50)',
       'label' => '店铺类型',
-      'width' => 75,
+      'width' => 90,
       'editable' => false,
       'in_list' => true,
       'filtertype' => 'normal',
@@ -236,16 +232,13 @@ $db['refund_apply']=array (
       'label' => '卖家备注',
       'editable' => false,
     ),
-   
      'outer_lastmodify' =>
     array (
       'label' => '前端店铺最后更新时间',
       'type' => 'time',
       'width' => 130,
       'editable' => false,
-    
     ),
-   
     'oid' =>
     array(
       'type'     => 'varchar(50)',
@@ -253,6 +246,7 @@ $db['refund_apply']=array (
       'editable' => false,
       'label'    => '子订单号',
       'in_list'       => true,
+      'default_in_list' => true,
       'filtertype'    => 'normal',
       'filterdefault' => true,
     ),
@@ -262,10 +256,10 @@ $db['refund_apply']=array (
       'editable' => false,
       'label'    => '货号',
       'in_list'       => true,
+      'default_in_list' => true,
       'filtertype'    => 'normal',
       'filterdefault' => true,
     ),
-    
   ),
   'index' =>
   array (

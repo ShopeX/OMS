@@ -45,12 +45,9 @@
 class archive_order{
     protected $db;
     public function __construct(){
-        
         $this->db = kernel::database();
-        
     }
     
-   
     function archivetimeFilter($archive_time)
     {
         $create_time = '';
@@ -92,7 +89,6 @@ class archive_order{
      */
     function _create_order($order_list)
     {
-   
         $orderIds = array();
        
         foreach ($order_list as $order ) {
@@ -252,11 +248,10 @@ class archive_order{
             }
             
         }
-       
-        $wmsdeliveryIds = $this->getdeliveryidByOutbn($outdeliverybn);
-        return $wmsdeliveryIds;
-
         
+        $wmsdeliveryIds = $this->getdeliveryidByOutbn($outdeliverybn);
+        
+        return $wmsdeliveryIds;
     }
     /**
      * 发货单组建信息
@@ -270,13 +265,12 @@ class archive_order{
         $deliveryIds = array();
         $outdeliverybn = array();
         foreach ($deliveryList as $delivery ) {
-            
             if ($delivery['parent_id']==0 && $delivery['status']=='succ' && $delivery['process'] == 'true') {
                 $deliveryIds[] = $delivery['delivery_id'];
                 $outdeliverybn[$delivery['delivery_id']] = $delivery['delivery_bn'];
             }
-            
         }
+        
         if ($deliveryIds) {
             $deliveryIdstr = "'".implode("','",$deliveryIds)."'";
              $copy_delivery_sql = "INSERT  INTO sdb_archive_delivery(`delivery_id`,`idx_split`,`skuNum`,`itemNum`,`delivery_bn`,`bnsContent`,`member_id`,`is_protect`,`cost_protect`,`is_cod`,`delivery`,`logi_id`,`logi_name`,`logi_no`,`logi_number`,`delivery_logi_number`,`ship_name`,`ship_area`,`ship_province`,`ship_city`,`ship_district`,`ship_addr`,`ship_zip`,`ship_tel`,`ship_mobile`,`ship_email`,`create_time`,`status`,`memo`,`branch_id`,`last_modified`,`delivery_time`,`ship_time`,`op_id`,`op_name`,`shop_id`,`org_id`,`shop_type`,`betc_id`,`cos_id`) SELECT `delivery_id`,`idx_split`,`skuNum`,`itemNum`,`delivery_bn`,`bnsContent`,`member_id`,`is_protect`,`cost_protect`,`is_cod`,`delivery`,`logi_id`,`logi_name`,`logi_no`,`logi_number`,`delivery_logi_number`,`ship_name`,`ship_area`,`ship_province`,`ship_city`,`ship_district`,`ship_addr`,`ship_zip`,`ship_tel`,`ship_mobile`,`ship_email`,`create_time`,`status`,`memo`,`branch_id`,`last_modified`,`delivery_time`,`ship_time`,`op_id`,`op_name`,`shop_id`,`org_id`,`shop_type`,`betc_id`,`cos_id` FROM sdb_ome_delivery WHERE `delivery_id` in(".$deliveryIdstr.") AND `delivery_id` NOT IN(SELECT `delivery_id` FROM sdb_archive_delivery)";
@@ -303,9 +297,7 @@ class archive_order{
         
         return true;
     }
-
-
-
+    
     /**
      * 冻结库存
      * @param  
@@ -313,19 +305,18 @@ class archive_order{
      * @access  public
      * @author sunjng@shopex.cn
      */
-
      function _storefreeze_order($order_list)
      {
-
         $orderIds = array();
 
         foreach ($order_list as $order ) {
             $orderIds[] = $order['order_id'];
         }
+        
         $oProduct = app::get('ome')->model("products");
         $orderIdstr = "'".implode("','",$orderIds)."'";
-         //释放冻结
-
+        
+        //释放冻结
         $items = $this->db->select("SELECT `product_id`,`nums` FROM sdb_ome_order_items WHERE `order_id` in (".$orderIdstr.")");
         foreach($items as $v){
             $num = $v['nums'];
@@ -333,7 +324,6 @@ class archive_order{
         }
         echo "冻结库存释放完成\n";
      }
-
      
      /**
       * 删除订单相关信息
@@ -345,10 +335,11 @@ class archive_order{
      function _delete_order($order_list)
      {
         $orderIds = array();
-       
+        
         foreach ($order_list as $order ) {
             $orderIds[] = $order['order_id'];
         }
+        
         if ($orderIds) {
             $orderIdstr = "'".implode("','",$orderIds)."'";
             $ordersql = "DELETE FROM sdb_ome_orders WHERE `order_id` in(".$orderIdstr.")";
@@ -383,17 +374,11 @@ class archive_order{
             
             $orderretrialstorefreezesql = "DELETE FROM sdb_ome_order_retrial_store_freeze WHERE `order_id` in(".$orderIdstr.")";
             $this->db->exec($orderretrialstorefreezesql);
-           
-            //异常备注不删除，LMZ20150120401。2015.2.11 liuzecheng
-            //$this->db->exec("DELETE FROM sdb_ome_abnormal WHERE order_id in(".$orderIdstr.")");
-            //$this->_operation_log('orders@ome',$orderIdstr);
-            
-            //删除订单关联的标签 - 已移至 _delete_bill_label 方法处理
             
             echo "订单删除完成\n";
         }
      }
-    
+     
     /**
       * 删除订单相关信息
       * @param  
@@ -406,34 +391,28 @@ class archive_order{
         $deliveryIds = array_keys($delivery_list);
         if ($deliveryIds){
             $deliveryIdstr = "'".implode("','",$deliveryIds)."'";
-            $deliverysql = "DELETE FROM sdb_ome_delivery WHERE `delivery_id` in(".$deliveryIdstr.")";
-     
-            $this->db->exec($deliverysql);
-            $deliveryordsql = "DELETE FROM sdb_ome_delivery_order WHERE `delivery_id` in(".$deliveryIdstr.")";
-           
-            $this->db->exec($deliveryordsql);
-            $deliverybillsql = "DELETE FROM sdb_ome_delivery_bill WHERE `delivery_id` in(".$deliveryIdstr.")";
             
+            $deliverysql = "DELETE FROM sdb_ome_delivery WHERE `delivery_id` in(".$deliveryIdstr.")";
+            $this->db->exec($deliverysql);
+            
+            $deliveryordsql = "DELETE FROM sdb_ome_delivery_order WHERE `delivery_id` in(".$deliveryIdstr.")";
+            $this->db->exec($deliveryordsql);
+            
+            $deliverybillsql = "DELETE FROM sdb_ome_delivery_bill WHERE `delivery_id` in(".$deliveryIdstr.")";
             $this->db->exec($deliverybillsql);
+            
             $itemsql = "DELETE FROM sdb_ome_delivery_items WHERE `delivery_id` in(".$deliveryIdstr.")";
-           
             $this->db->exec($itemsql);
+            
             $detailsql = "DELETE FROM sdb_ome_delivery_items_detail WHERE `delivery_id` in(".$deliveryIdstr.")";
-          
             $this->db->exec($detailsql);
+            
             //删除订单关联的标签
             $deleteSql = "DELETE FROM sdb_ome_bill_label WHERE `bill_id` IN(". $deliveryIdstr .") AND `bill_type`='ome_delivery'";
             $this->db->exec($deleteSql);
-        
         }
-        
- 
      }
-
-    
-   
-  
-
+     
     /**
      * 订单操作日志
      * @param   
@@ -444,10 +423,8 @@ class archive_order{
     function _operation_log($obj_type,$orderIdstr)
     {
         $sql = "DELETE FROM sdb_ome_operation_log WHERE `obj_id` in(".$orderIdstr.") AND `obj_type` in('".$obj_type."')";
-
-         $this->db->exec($sql);
+        $this->db->exec($sql);
     }
-
     
     /**
      * 更新关联单据为已归档
@@ -462,37 +439,32 @@ class archive_order{
         foreach ($order_list as $order ) {
             $orderIds[] = $order['order_id'];
         }
+        
         if ($orderIds) {
             $orderIdstr = "'".implode("','",$orderIds)."'";
-            $apply_sql = "UPDATE sdb_ome_refund_apply SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
-           
-            $this->db->exec($apply_sql);
-            $return_sql = "UPDATE sdb_ome_return_product SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
-         
-            $this->db->exec($return_sql);
-            $reship_sql = "UPDATE sdb_ome_reship SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
-           
-            $this->db->exec($reship_sql);
-            $sales_sql = "UPDATE sdb_ome_sales SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
-          
-            $this->db->exec($sales_sql);
-            $aftersale_sql = "UPDATE sdb_sales_aftersale SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
-           
-            $this->db->exec($aftersale_sql);
-
-            $payments_sql = "UPDATE sdb_ome_payments SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
-           
-            $this->db->exec($payments_sql);
-            $refunds_sql = "UPDATE sdb_ome_refunds SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
-        
             
+            $apply_sql = "UPDATE sdb_ome_refund_apply SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
+            $this->db->exec($apply_sql);
+            
+            $return_sql = "UPDATE sdb_ome_return_product SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
+            $this->db->exec($return_sql);
+            
+            $reship_sql = "UPDATE sdb_ome_reship SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
+            $this->db->exec($reship_sql);
+            
+            $sales_sql = "UPDATE sdb_ome_sales SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
+            $this->db->exec($sales_sql);
+            
+            $aftersale_sql = "UPDATE sdb_sales_aftersale SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
+            $this->db->exec($aftersale_sql);
+            
+            $payments_sql = "UPDATE sdb_ome_payments SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
+            $this->db->exec($payments_sql);
+            
+            $refunds_sql = "UPDATE sdb_ome_refunds SET `archive`='1' WHERE `order_id` in(".$orderIdstr.")";
             $this->db->exec($refunds_sql);
-
         }
     }
-    
-   
-   
     
     /**
      * 判断是否归档类型.
@@ -509,7 +481,6 @@ class archive_order{
         }
         return $result;
     }
-
     
     /**
      * 最新归档时间.
@@ -528,10 +499,7 @@ class archive_order{
     {
         $sql = 'OPTIMIZE TABLE '.$table;
         $this->db->exec($sql);
-
     }
-
-    
     
     function getdeliveryidByOutbn($delivery_bns)
     {
@@ -547,8 +515,6 @@ class archive_order{
         }
         return $wmsdeliveryIds;
     }
-
-    
     
     function deleteWmsdelivery($delivery_ids)
     {
@@ -559,8 +525,6 @@ class archive_order{
             $this->db->exec("DELETE FROM sdb_wms_delivery_items WHERE `delivery_id` in(".$delivery_ids.")");
         }
     }
-
-    
     
     function copyWmsdelivery($delivery_ids)
     {
@@ -607,8 +571,6 @@ class archive_order{
         $values = "(".implode(',',$values).")";
         return $values;
     }
-
-    
     
     function get_total($orderfilter)
     {
@@ -639,7 +601,6 @@ class archive_order{
         $total = $order_total['_count'];
         return $total;
     }
-
     
     /**
      * 处理操作归档
@@ -788,8 +749,7 @@ class archive_order{
         
         return true;
     }
-
-
+    
     public function _create_return_product($order_list){
         $return_ids = $this->_get_returnList($order_list);
        

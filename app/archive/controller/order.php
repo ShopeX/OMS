@@ -17,6 +17,7 @@
 
 class archive_ctl_order extends desktop_controller{
     var $workground = "order_center";
+    
     /**
      * 归档设置
      * @param  
@@ -26,7 +27,6 @@ class archive_ctl_order extends desktop_controller{
      */
     function index()
     {
-        
         $this->workground = 'setting_tools';
         $this->page("set.html");
     }
@@ -40,7 +40,6 @@ class archive_ctl_order extends desktop_controller{
      */
     function search()
     {
-    
         if (empty($_POST['time_from'])) {
             $time_from = date("Y-m-1"); // 当月第一天
             $time_to   = date("Y-m-d", strtotime("-1 day")); // 昨天
@@ -53,19 +52,9 @@ class archive_ctl_order extends desktop_controller{
             $_POST['time_from'] = $time_from;
             $_POST['time_to']   = $time_to;
         }
-        //$_POST['flag'] = isset($_POST['flag']) ? $_POST['flag'] : 0;
         
-        //check shop permission
-        // $organization_permissions = kernel::single('desktop_user')->get_organization_permission();
-        // if($organization_permissions){
-        //     $_POST['org_id'] = $organization_permissions;
-        // }
-
         kernel::single('archive_data')->set_params($_POST)->display();
     }
-
-    
-    
     
     function ajaxGetArchiveData()
     {
@@ -91,7 +80,6 @@ class archive_ctl_order extends desktop_controller{
 
     function saveset()
     {
-      
         set_time_limit(0);
         $orderfilter = $_POST;
         $activehouse = date('H');
@@ -100,10 +88,7 @@ class archive_ctl_order extends desktop_controller{
         $archivelib = kernel::single('archive_order');
         $data = $archivelib->get_order($orderfilter);
         echo json_encode($rs);
-        
-        
     }
-
     
     /**
      * 执行归档
@@ -116,12 +101,12 @@ class archive_ctl_order extends desktop_controller{
     {
         set_time_limit(0);
         $params = $_POST;
+        
         $archivelib = kernel::single('archive_order');
         list($res,$msg) = $archivelib->process($params);
+        
         echo $res;
     }
-    
-   
     
     /**
      * 格式化归档时间.
@@ -156,28 +141,5 @@ class archive_ctl_order extends desktop_controller{
         }
         echo date('Y-m-d H:i:s',$archive_time);
     }
-
-    
-    function testshow(){
-        $params = array(
-                'title'=>'归档列表',
-       
-                'use_buildin_new_dialog' => false,
-                'use_buildin_set_tag'=>false,
-                'use_buildin_recycle'=>false,
-                'use_buildin_export'=>false,
-                'use_buildin_import'=>false,
-                'use_buildin_filter'=>true,
-                'use_view_tab'=>true,
-
-                'finder_cols' => 'order_bn,shop_id,total_amount,column_print_status,process_status,is_cod,pay_status,ship_status,payment,shipping,logi_id,logi_no,createtime,paytime,mark_type',
-
-           );
-
-       $this->finder('archive_mdl_orders',$params);
-   }
-
-
 }
-
 ?>

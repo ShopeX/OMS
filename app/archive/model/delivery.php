@@ -20,6 +20,9 @@ class archive_mdl_delivery extends dbeav_model{
         'delivery_items' => 'delivery_items',
         'delivery_order' => 'delivery_order',
     );
+
+    var $defaultOrder = array('create_time DESC, delivery_id DESC');
+    
     
     /**
      * 须加密字段
