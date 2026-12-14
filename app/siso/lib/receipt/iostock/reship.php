@@ -42,6 +42,7 @@ class siso_receipt_iostock_reship extends siso_receipt_iostock_abstract implemen
         if($shop['delivery_mode'] == 'jingxiao') {
             return true;
         }
+        
         return parent::create($params, $data, $msg);
     }
 
@@ -91,9 +92,9 @@ class siso_receipt_iostock_reship extends siso_receipt_iostock_abstract implemen
                     'shop_name'=>$data['shop_name'],
                 );
             }
+            
             $this->dealBatch($iostock_data, ['reship'], '+', true);
         }
-        
         
         return $iostock_data;
     }

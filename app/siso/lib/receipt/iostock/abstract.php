@@ -144,8 +144,13 @@ abstract class siso_receipt_iostock_abstract
                     foreach($this->_io_data as $ioKey => $ioVal)
                     {
                         $original_item_id = $ioVal['original_item_id'];
-        
-                        $this->_io_data[$ioKey]['order_id'] = $deItemList[$original_item_id]['order_id'];
+                        
+                        // order_id
+                        if(isset($deItemList[$original_item_id]['order_id']) && $deItemList[$original_item_id]['order_id']){
+                            $this->_io_data[$ioKey]['order_id'] = $deItemList[$original_item_id]['order_id'];
+                        }else{
+                            $this->_io_data[$ioKey]['order_id'] = 0;
+                        }
                     }
                     
                     $iostock_cost->iostock_set($this->_io_type, $this->_io_data);
@@ -213,7 +218,6 @@ abstract class siso_receipt_iostock_abstract
 
     public function get_io_data($params)
     {
-
         return '';
     }
 
@@ -284,11 +288,6 @@ abstract class siso_receipt_iostock_abstract
                         $err_msg = '更新商品库存失败:'.$rs[1];
                         return false;
                     }
-                    // $rs = $basicMaterialStock->change_store($v['product_id'], $v['nums'], '+');
-                    // if ($rs == false) {
-                    //     $err_msg = '库存管控失败';
-                    //     return false;
-                    // }
                     
                     // 因为出入库明细表需要获取balance_nums，所以一次处理一个商品
                     $branchBatchList['+'] = [];
@@ -324,12 +323,7 @@ abstract class siso_receipt_iostock_abstract
                         $err_msg = '更新商品库存失败:'.$rs[1];
                         return false;
                     }
-                    // $rs = $basicMaterialStock->change_store($v['product_id'], $v['nums'], '-');
-                    // if ($rs == false) {
-                    //     $err_msg = '更新仓库库存失败';
-                    //     return false;
-                    // }
-
+                    
                     // 因为出入库明细表需要获取balance_nums，所以一次处理一个商品
                     $branchBatchList['-'] = [];
                     $branchBatchList['-'][] = [
@@ -354,12 +348,6 @@ abstract class siso_receipt_iostock_abstract
                 }
             } else {
                 if ($this->_io_type) {
-                    //入库
-                    // $rs = $this->updateProduct($v['nums'], $v['product_id'], '+');
-                    // if ($rs == false) {
-                    //     $err_msg = '更新入库库存失败';
-                    //     return false;
-                    // }
                     $batchList['+'] = [];
                     $batchList['+'][] = [
                         'bm_id'                 =>  $v['product_id'],
@@ -395,12 +383,6 @@ abstract class siso_receipt_iostock_abstract
                         return false;
                     }
                 } else {
-                    //出库
-                    // $rs = $this->updateProduct($v['nums'], $v['product_id']);
-                    // if ($rs == false) {
-                    //     $err_msg = '更新出库库存失败';
-                    //     return false;
-                    // }
                     $batchList['-'] = [];
                     $batchList['-'][] = [
                         'bm_id'                 =>  $v['product_id'],
@@ -451,24 +433,7 @@ abstract class siso_receipt_iostock_abstract
             
             $data[$key]['balance_nums'] = $balance_nums ? $balance_nums : 0;
         }
-        /*
-        //库存管控(更新基础物料库存)
-        if ($batchList['+']) {
-            $rs = $basicMaterialStock->change_store_batch($batchList['+'], '+', __CLASS__.'::'.__FUNCTION__);
-            if (!$rs[0]) {
-                $err_msg = '更新商品库存失败:'.$rs[1];
-                return false;
-            }
-        }
-        if ($batchList['-']) {
-            $rs = $basicMaterialStock->change_store_batch($batchList['-'], '-', __CLASS__.'::'.__FUNCTION__);
-            if (!$rs[0]) {
-                $err_msg = '更新商品库存失败:'.$rs[1];
-                return false;
-            }
-        }
-        */
-
+        
         return $data;
     }
 
@@ -482,13 +447,13 @@ abstract class siso_receipt_iostock_abstract
     protected function checkData($data, &$msg)
     {
         if (!$this->check_required($data, $msg)) {
-
             return false;
         }
 
         if (!$this->check_value($data, $msg)) {
             return false;
         }
+        
         return true;
     }
 
@@ -515,6 +480,7 @@ abstract class siso_receipt_iostock_abstract
                 return false;
             }
         }
+        
         return true;
     }
 
@@ -615,23 +581,6 @@ abstract class siso_receipt_iostock_abstract
                             }
                         }
                         break;
-                      /*case 'oper':
-                      if (!empty($value)) {
-                            if (is_string($value) && strlen($value) <= 100) {
-                                continue 2;
-                            } else {
-                                $msg[] = $keys . '-' . $key . '-' . $rea;
-                            }
-                        }
-                        break;
-
-                        case 'operator':
-                        if (is_string($value) && strlen($value) <= 30) {
-                            continue 2;
-                        } else {
-                            $msg[] = $keys . '-' . $key . '-' . $rea;
-                        }
-                        break;*/
                     case 'settle_method':
                         if (!empty($value)) {
                             if (is_string($value) && strlen($value) <= 32) {
@@ -758,13 +707,11 @@ abstract class siso_receipt_iostock_abstract
         //初始化仓库库存
         $libBranchProduct->initNullStore($product_id, $branch_id);
 
-        // //更新仓库库存
-        // $result = $libBranchProduct->change_store($branch_id, $product_id, $num, $operator, false);
-
-        #更新仓库库存
+        // 更新仓库库存
         if ($num == 0) {
             return true;
         }
+        
         $items = [[
             'branch_id'     =>  $branch_id,
             'product_id'    =>  $product_id,
@@ -773,8 +720,10 @@ abstract class siso_receipt_iostock_abstract
             'iostock_bn'    =>  $iostock_bn,
         ]];
         $rs  = ome_branch_product::storeInRedis($items, $operator, __CLASS__.'::'.__FUNCTION__);
+        
         $result  = $rs[0];
         $err_msg = $rs[1];
+        
         return $result;
     }
 

@@ -317,6 +317,17 @@ class wmsmgr_finder_wms{
         }
 
         $branch_list = $oBranch->getlist('*',array('wms_id'=>$wms_id));
+        
+        // 根据渠道ID获取WMS渠道关联的所有仓库ID
+        $wmsBranchList = kernel::single('ome_branch')->getWmsChannelByWmsId($wms_id);
+        if($wmsBranchList){
+            foreach ($wmsBranchList as $key => $value) {
+                $branch_id = $value['branch_id'];
+                
+                $branch_list[$branch_id] = $value;
+            }
+        }
+        
         $render->pagedata['branch_list'] = $branch_list;
         unset($branch_list);
 

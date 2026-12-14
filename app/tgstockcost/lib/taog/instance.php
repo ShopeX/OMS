@@ -18,7 +18,11 @@
 
 class tgstockcost_taog_instance implements tgstockcost_interface_cost
 {
-    /*创建期初数据队列*/
+    /**
+     * 创建期初数据队列
+     *
+     * @return bool|void
+     */
     public function create_queue()
     {
         if(app::get("ome")->getConf("tgstockcost.cost") == "4"){
@@ -50,16 +54,18 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
     {
         return $this->run_queue($params);
     }
-    /*执行队列*/
+    
+    /**
+     * 执行队列
+     *
+     * @param $params
+     * @return bool|void
+     */
     function run_queue($params)
     {
         $branch_id = $params['sdfdata']['branch_id'];
         $branch_product_mdl = app::get("ome")->model("branch_product");
         $fifo = app::get("tgstockcost")->model("fifo");
-
-        //$fifo->db->exec('truncate table ' . $fifo->table_name(1));
-
-        $dailystock = app::get("ome")->model("dailystock");
 
         $sql    = "SELECT obp.product_id,obp.store, bps.material_bn AS bn, ext.cost
                    FROM sdb_ome_branch_product AS obp
@@ -73,19 +79,6 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         {
             $branch_product_mdl->update(array("unit_cost"=>$val['cost'],"inventory_cost"=>$val['store']*$val['cost']),array("product_id"=>$val["product_id"],"branch_id"=>$branch_id));
 
-            //安装后的当天的期初数据
-            // if($install_time = app::get("ome")->getConf("tgstockcost_install_time")){
-            //     $dailystock_data = array();
-            //     $dailystock_data['stock_date'] = date('Y-m-d',$install_time);
-            //     $dailystock_data['branch_id'] = $branch_id;
-            //     $dailystock_data['product_id'] = $val['product_id'];
-            //     $dailystock_data['product_bn'] = $val['bn'];
-            //     $dailystock_data['stock_num'] = $val['store'];
-            //     $dailystock_data['unit_cost'] = $val['cost'];
-            //     $dailystock_data['inventory_cost'] = $val['store']*$val['cost'];
-            //     $dailystock_data['is_change'] = 1;
-            //     $dailystock->save($dailystock_data);
-            // }
             if(app::get("ome")->getConf("tgstockcost.cost") == "4" ){//存货计价法为先进先出法
                 $save_data = array();
                 $save_data['product_id']  = $val['product_id'];
@@ -101,10 +94,15 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
                 $fifo->save($save_data);
             }
         }
-
     }
-
-    /*销售出库 更新销售单成本金额和成本单价等字段*/
+    
+    /**
+     * 销售出库 更新销售单成本金额和成本单价等字段
+     *
+     * @param $io
+     * @param $data
+     * @return false|void
+     */
     function set_sales_iostock_cost($io,$data)
     {
         if($io!=0)return false;
@@ -116,6 +114,7 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         //查询当前订单下的所有发货单id
         $order_ids    = array_unique(array_column($data, 'order_id'));
         $delivery_ids = $deliveryMdl->getDeliverIdByOrderId($order_ids);
+        
         //sale_id做更新条件
         $sales_detail = $salesMdl->getList('order_id,sale_id',array('order_id' => $order_ids));
         $saleId       = array_column($sales_detail,null,'order_id');
@@ -142,33 +141,16 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
                 $order_item_id             = $val['order_item_id'];
                 $temp_data[$order_item_id] = floatval($temp_data[$order_item_id]) + floatval($val['inventory_cost']);
             }
+            
             foreach ($item_detail as $key => $val) {
                 $order_item_id         = $val['order_item_id'];
                 $val['inventory_cost'] = $temp_data[$order_item_id];//合并拆分后的库存成本
                 $item_detail[$key]     = $val;
-            
-                //记录PKG捆绑商品中包含商品的库存成本&&平均成本
-//                if ($val['item_type'] == 'pkg' || $val['item_type'] == 'pko' || $val['item_type'] == 'lkb') {
-//                    $pkg_temp_data[$val['order_obj_id']][$val['order_item_id']] = array('unit_cost'      => $val['unit_cost'], 'inventory_cost' => $val['inventory_cost']);
-//                }
             }
-
-//            //合计PKG捆绑商品中包含商品item_id的库存成本
-//            foreach ($pkg_temp_data as $obj_id => $items) {
-//                foreach ($items as $item_id => $item) {
-//                    $pkg_obj_cost[$obj_id]['unit_cost']      += $item['unit_cost'];
-//                    $pkg_obj_cost[$obj_id]['inventory_cost'] += $item['inventory_cost'];
-//                }
-//            }
-//            foreach ($item_detail as $key => $val) {
-//                $order_obj_id = $val['order_obj_id'];
-//                if ($pkg_obj_cost[$order_obj_id]) {
-//                    $item_detail[$key]['unit_cost']      = $pkg_obj_cost[$order_obj_id]['unit_cost'];
-//                    $item_detail[$key]['inventory_cost'] = $pkg_obj_cost[$order_obj_id]['inventory_cost'];
-//                }
-//            }
+            
             unset($temp_data);
         }
+        
         $new = array();
         foreach ($item_detail as $key => $value) {
             if (isset($new[$value['product_id']])) {
@@ -211,18 +193,23 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
             unset($pkg);
         }
     }
-
-    /*各种出入库操作实现*/
+    
+    /**
+     * 各种出入库操作实现
+     *
+     * @param $io
+     * @param $data
+     * @return void
+     */
     function iostock_set($io,$data)
     {
         $costSetting = kernel::single('tgstockcost_system_setting')->getCostSetting();
 
         $setting_stockcost_cost = app::get("ome")->getConf("tgstockcost.cost");
         $setting_stockcost_get_value_type = app::get("ome")->getConf("tgstockcost.get_value_type");
-
+        
         if(!$setting_stockcost_cost) return ;
-
-        $iostock = app::get("ome")->model("iostock");
+        
         if($io==1){//入库
             foreach((array)$data as $data_k=>$data_v)
             {
@@ -275,6 +262,7 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
                 }
             }
         }
+        
         if($io==0){//出库
             //出库时 只要是先进先出法 出库单位成本都等于先进先出表的平均出库成本
             foreach((array)$data as $data_k=>$data_v)
@@ -299,8 +287,9 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
                     if( $unit_cost == 0 && $setting_stockcost_cost != '1' ){
                         $unit_cost = $this->get_product_cost($data_v['product_id']);
                     }
+                    
+                    // unset
                     unset($fifo_out_data['inventory_cost_total']);
-                    //if($setting_stockcost_cost == '4') $unit_cost = $fifo_out_data['unit_cost'];
                 }elseif($data_v['type_id']  == 10 ){ //采购退货
                     $unit_cost = $data_v['iostock_price'];
                 }else{                                                            //其他情况 如：残损出库/调拨出库/赠品出库/直接出库/样品出库
@@ -311,6 +300,7 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
             }
         }
     }
+    
     function getMaUnitCost($data_v) {
         $unit_cost = 0;
         $arrProductId = $data_v['product_id'];
@@ -320,7 +310,15 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         }
         return $unit_cost;
     }
-    /*取货品单位成本*/
+    
+    /**
+     * 取货品单位成本
+     *
+     * @param $product_id
+     * @param $product_bn
+     * @param $branch_id
+     * @return int|mixed
+     */
     function get_unit_cost($product_id,$product_bn,$branch_id)
     {
         $setting_stockcost_cost = app::get("ome")->getConf("tgstockcost.cost");
@@ -342,13 +340,19 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         else $unit_cost = 0;
         return $unit_cost;
     }
-
-    /*更新出入库流水的库存成本等字段和仓库货品表的库存成本和单位成本字段
-    *@params $iodata出库流水数据 $unit_cost单位成本 $inventory_cost_total出库成本
-    */
+    
+    /**
+     * 更新出入库流水的库存成本等字段和仓库货品表的库存成本和单位成本字段
+     * $iodata出库流水数据 $unit_cost单位成本 $inventory_cost_total出库成本
+     *
+     * @param $iodata
+     * @param $unit_cost
+     * @param $operator
+     * @param $inventory_cost_total
+     * @return false|void
+     */
     function update_iostock($iodata=array(),$unit_cost='',$operator='',$inventory_cost_total='')
     {
-
         if(empty($iodata) || empty($operator)) return false;
         $iostock = app::get("ome")->model("iostock");
 
@@ -403,7 +407,7 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         }
 
         if($now_num){
-            $now_unit_cost = round($now_inventory_cost/$now_num,3);   //四舍五入 保留小数点两位
+            $now_unit_cost = round($now_inventory_cost/$now_num,3); //四舍五入 保留小数点两位
         }else{
             $now_unit_cost = $last_row['unit_cost'];
         }
@@ -414,6 +418,7 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         $iostock_update_data['now_unit_cost'] = ($now_unit_cost >0) ? $now_unit_cost :0;
         $iostock_update_data['now_inventory_cost'] = ($now_inventory_cost >0) ? $now_inventory_cost:0;
         $iostock_update_data['now_num'] = $now_num ? $now_num :0;
+        
         //总仓单位信息与平均成本
         $costSetting = kernel::single('tgstockcost_system_setting')->getCostSetting();
         if ($costSetting['branch_cost']['value'] == '2') {
@@ -435,22 +440,19 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         }
         $iostock->update($iostock_update_data, array("iostock_id" => $iodata['iostock_id']));
     }
-
-    /*退货换货入库时取销售出库时的单位成本
-    *@params $iostock_id 出入库流水iostock_id
-    *@return 单位成本 float
-    */
+    
+    /**
+     * 退货换货入库时取销售出库时的单位成本
+     *
+     * @param $data_v
+     * @return int|mixed|void
+     */
     function get_sale_unit_cost($data_v)
     {
         $iostock = app::get("ome")->model("iostock");
-//        $original_item_id = $data_v['original_item_id'];
-//
-//        $return_row = $iostock->db->selectrow("select order_id,product_id,bn from sdb_ome_return_process_items where item_id =".intval($original_item_id));
-//
-//        $reship = $iostock->db->selectrow("select order_id from sdb_ome_reship where reship_id =".intval($return_row['reship_id']));
-
-        $order_id = $data_v['order_id'];
-        $product_id = $data_v['product_id'];
+        
+        $order_id = intval($data_v['order_id']);
+        $product_id = intval($data_v['product_id']);
         $bn = $data_v['bn'];
         
         //成功的发货单
@@ -462,7 +464,6 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
                                 o.order_id = '" . $order_id . "' AND i.bn = '" . $bn . "' AND d.STATUS NOT IN ('failed','cancel','back','return_back')";
         $delivery = $iostock->db->selectrow($delivery_id_sql);
         
-
         $costSetting = kernel::single('tgstockcost_system_setting')->getCostSetting();
 
         // 销售出库仓，当前总仓平均成本
@@ -567,31 +568,41 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
         $out_data['inventory_cost_total'] = $inventory_cost_total;
         return $out_data;
     }
-    /* 货品的固定成本
-    *@params $product_id 货品ID
-    *@return float
-    */
+    
+    /**
+     * 货品的固定成本
+     *
+     * @param $product_id
+     * @return int|mixed
+     */
     function get_product_cost($product_id)
     {
         $basicMaterialExtObj = app::get('material')->model('basic_material_ext');
-	    $p_row    = $basicMaterialExtObj->dump(array('bm_id'=>intval($product_id)), '*');
+        $p_row    = $basicMaterialExtObj->dump(array('bm_id'=>intval($product_id)), '*');
 
         $unit_cost = $p_row['cost'] ? $p_row['cost'] :0;
         return $unit_cost;
     }
 
-    /* 货品在仓库的平均成本
-    *@params $product_id 货品ID $branch_id 仓库ID
-    *@return float
-    */
-    function get_product_unit_cost($product_id,$branch_id)
+    /**
+     * 货品在仓库的平均成本
+     *
+     * @param $product_id 货品ID
+     * @param $branch_id 仓库ID
+     * @return int|mixed
+     */
+    function get_product_unit_cost($product_id, $branch_id)
     {
+        $product_id = intval($product_id);
+        $branch_id = intval($branch_id);
+        
         $bpMdl = app::get("ome")->model("branch_product");
         $p_row = $bpMdl->db_dump([
             'product_id'        => $product_id,
             'branch_id'         => $branch_id,
             'check_permission'  => 'false',
         ], 'inventory_cost,unit_cost,store');
+        
         //总仓单位信息与平均成本
         $costSetting = kernel::single('tgstockcost_system_setting')->getCostSetting();
         if ($costSetting['branch_cost']['value'] == '2') {
@@ -599,28 +610,41 @@ class tgstockcost_taog_instance implements tgstockcost_interface_cost
             $entityCostList            = $omeEntityBranchPorductLib->getBranchCountCostPrice(intval($branch_id), intval($product_id));
             $p_row                     = $entityCostList[$branch_id][$product_id];
         }
+        
         return $p_row['unit_cost'] ?: 0;
     }
 
-    /* 货品最近一次的出入库成本
-    *@params $product_id 货品ID $branch_id 仓库ID
-    *@return float
-    */
+    /**
+     * 货品最近一次的出入库成本
+     *
+     * @param $product_bn
+     * @param $branch_id  仓库ID
+     * @param $product_id 货品ID
+     * @param $offset
+     * @return int|mixed
+     */
     function get_last_product_unit_cost($product_bn,$branch_id,$product_id,$offset='1')
     {
         $stockcost_install_time = app::get("ome")->getConf("tgstockcost_install_time");
         $iostock = app::get("ome")->model("iostock");
         $p_row = $iostock->db->select("select create_time,unit_cost from sdb_ome_iostock where branch_id=".intval($branch_id)." and bn='".$product_bn."' order by create_time desc limit " . $offset . ",1");
-        if($p_row[0]['create_time']<$stockcost_install_time){//出入库时间小于APP安装时间 说明没有计算出入库成本 取仓库货品表
+        
+        //出入库时间小于APP安装时间 说明没有计算出入库成本 取仓库货品表
+        if($p_row[0]['create_time']<$stockcost_install_time){
             $unit_cost = $this->get_product_unit_cost($product_id,$branch_id);
-        }
-        else{
+        }else{
             $unit_cost = $p_row[0]['unit_cost'] ? $p_row[0]['unit_cost'] :0;
         }
+        
         return $unit_cost;
     }
-
-    /*根据货品BN获取货品ID*/
+    
+    /**
+     * 根据货品BN获取货品ID
+     *
+     * @param $bn
+     * @return mixed
+     */
     function get_product_id($bn)
     {
         $basicMaterialObj = app::get('material')->model('basic_material');

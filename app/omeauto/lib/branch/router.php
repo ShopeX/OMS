@@ -211,6 +211,8 @@ class omeauto_branch_router extends omeauto_branch_abstract {
         $province = $arrPath[1];
         $city = $arrPath[2];
         $distinct = $arrPath[3];
+        $firstDc = '';
+        
         $routerProvinceId = app::get('logistics')->model('area_router')->db_dump(array('area_id'=>$province), 'first_dc,router_area');
         $logisticsAreaId = array();
         $routerLogisticsArea = array();
@@ -249,6 +251,7 @@ class omeauto_branch_router extends omeauto_branch_abstract {
                 }
             }
         }
+        
         return array(
             'distinctAreaId' => $distinctAreaId,
             'cityAreaId' => $cityAreaId,
