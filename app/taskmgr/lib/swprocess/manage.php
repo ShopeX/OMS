@@ -52,6 +52,9 @@ class taskmgr_swprocess_manage
             exit();
         }
 
+        // 清理历史代际遗留的孤儿进程（上次主进程退出时未回收的 worker）
+        self::killStaleWorkers();
+
         if ($selection === null) {
             $selection = taskmgr_whitelist::resolve_worker_selection();
         }
@@ -88,13 +91,25 @@ class taskmgr_swprocess_manage
                 $process = $pool->getProcess($workerId);
                 $process->name('taskmgr-'.$taskName);
 
-                list($result, $msg) = (new taskmgr_swtask_worker())->run($taskName, $taskConf);
+                try {
+                    list($result, $msg) = (new taskmgr_swtask_worker())->run($taskName, $taskConf);
+                } catch (\Throwable $e) {
+                    // PHP8 下 Error/TypeError/OOM 等不再静默杀死进程，记日志后由 Manager 重启 worker
+                    $result = false;
+                    $msg = sprintf('%s-%s异常: %s@%s:%d', $taskName, __CONNECTER_MODE, $e->getMessage(), $e->getFile(), $e->getLine());
+                }
 
                 if (!$result) {
                     $errorMsg = sprintf('%s(pid:%s,wid:%s)', $msg?:$taskName.'-任务未返回结果',getmypid(), $workerId);
                     taskmgr_log::error($errorMsg, [], 'system');
                     self::notifyConnecterFail($msg ?: $errorMsg);
-                    // 多 worker 同时失败时只由第一个触发 shutdown，避免 kill/waitpid No such process
+                    if (false !== strpos((string)$msg, '服务未启用') || false !== strpos((string)$msg, '服务中断')) {
+                        // redis 瞬断属可恢复故障：不 shutdown，worker 退出后由 Manager 拉起；
+                        // sleep 避免驱动加载失败时 Manager 重启造成热自旋
+                        sleep(5);
+                        return;
+                    }
+                    // 非 redis 类的不可恢复失败才 shutdown
                     self::shutdownPoolOnce($pool);
                 }
             },true);
@@ -116,23 +131,33 @@ class taskmgr_swprocess_manage
 
                 // 每秒执行一次
                 $timerId = Swoole\Timer::tick(1000, function(int $timer_id, $pool, $workerId, $taskName, $taskConf){
-                    
-                    list($result, $msg) = (new taskmgr_swtask_timer())->run($taskName, $taskConf);
+
+                    try {
+                        list($result, $msg) = (new taskmgr_swtask_timer())->run($taskName, $taskConf);
+                    } catch (\Throwable $e) {
+                        // tick 回调里的未捕获异常会静默终止进程，这里兜底只记日志
+                        $result = false;
+                        $msg = sprintf('%s-timer异常: %s@%s:%d', $taskName, $e->getMessage(), $e->getFile(), $e->getLine());
+                    }
 
                     if (!$result) {
                         $errorMsg = sprintf('%s(pid:%s,wid:%s)', $msg?:$taskName.'-任务未返回结果',getmypid(), $workerId);
                         taskmgr_log::error($errorMsg, [], 'system');
                         self::notifyConnecterFail($msg ?: $errorMsg);
-                        self::shutdownPoolOnce($pool);
+                        // 不 shutdown：订阅进程每秒会重新 getDriver/pconnect，下一秒自动重连自愈
                     }
-                    
+
                 }, $pool, $workerId, $taskName, $taskConf);
 
                 $process->signal(SIGTERM, function ($sig) use ($timerId) {
                     if ($timerId !== null) {
                         Swoole\Timer::clear($timerId);
                     }
-                    // 协程内不能 Process::exit（会 deadlock），退出事件循环即可
+                    // Event::exit() 在协程容器里可能失效（信号事件常驻，run() 不返回），
+                    // 兜底 1s 后强杀自己，避免 pool->shutdown() 永久等待 worker 退出
+                    Swoole\Timer::after(1000, function () {
+                        Swoole\Process::kill(getmypid(), SIGKILL);
+                    });
                     Swoole\Event::exit();
                 });
                 
@@ -148,8 +173,60 @@ class taskmgr_swprocess_manage
         self::clearPidFile();
         taskmgr_log::info('taskmgr 主进程已退出', [], 'system');
         @Swoole\Event::exit();
+        // 回收本代 worker 子进程，避免遗留孤儿继续运行（先 TERM 后 KILL）
+        self::killChildWorkers(getmypid());
         // 确保进程退出，避免留下 php sw.php worker:start -d 空壳
         Process::kill(getmypid(), SIGKILL);
+    }
+
+    /**
+     * 启动前清理历史代际遗留的 taskmgr 孤儿进程
+     * （上次主进程 SIGKILL 自杀时未回收的 worker/domainqueue 进程，会导致多代进程叠加）
+     */
+    protected static function killStaleWorkers()
+    {
+        $self = (string) getmypid();
+        exec("ps -eo pid=,args= | grep -E 'taskmgr-|sw\\.php worker' | grep -v grep", $lines);
+        foreach ($lines as $line) {
+            $pid = (int) trim(strtok(trim($line), ' '));
+            if ($pid > 0 && (string)$pid !== $self) {
+                taskmgr_log::info(sprintf('清理历史残留 taskmgr 进程 pid:%d', $pid), [], 'system');
+                Process::kill($pid, SIGKILL);
+            }
+        }
+    }
+
+    /**
+     * 主进程退出前回收本代 worker 子进程
+     */
+    protected static function killChildWorkers($ppid)
+    {
+        $ppid = (int)$ppid;
+        $pids = array();
+        if (is_dir('/proc')) {
+            // 兼容 Alpine/BusyBox：ps 不支持 --ppid，直接读 /proc 取子进程
+            foreach (glob('/proc/[0-9]*/status') as $statusFile) {
+                $content = @file_get_contents($statusFile);
+                if ($content && preg_match('/^PPid:\s*(\d+)/m', $content, $m) && (int)$m[1] === $ppid) {
+                    $pids[] = (int)basename(dirname($statusFile));
+                }
+            }
+        } else {
+            exec(sprintf('ps -o pid= --ppid %d', $ppid), $lines);
+            $pids = array_filter(array_map('intval', $lines ?: []));
+        }
+        if (!$pids) {
+            return;
+        }
+        foreach ($pids as $pid) {
+            Process::kill($pid, SIGTERM);
+        }
+        usleep(500000); // 给 0.5s 优雅退出窗口
+        foreach ($pids as $pid) {
+            if (Process::kill($pid, 0)) {
+                Process::kill($pid, SIGKILL);
+            }
+        }
     }
 
     /**
@@ -168,6 +245,14 @@ class taskmgr_swprocess_manage
         if (false === strpos($msg, '服务未启用') && false === strpos($msg, '服务中断')) {
             return;
         }
+        // 同一故障 60s 内只告警一次，避免 timer 每秒触发刷屏
+        static $lastNotifyTime = [];
+        $key = md5($msg);
+        $now = time();
+        if (isset($lastNotifyTime[$key]) && $now - $lastNotifyTime[$key] < 60) {
+            return;
+        }
+        $lastNotifyTime[$key] = $now;
         try {
             taskmgr_notify_workwx::alertConnecterFail($msg);
         } catch (\Throwable $e) {
@@ -257,7 +342,11 @@ class taskmgr_swprocess_manage
                 }
 
                 taskmgr_log::info('日志清理进程正在停止...', [], 'system');
-                // 协程内不能 Process::exit（会 deadlock），退出事件循环即可
+                // Event::exit() 在协程容器里可能失效（信号事件常驻，run() 不返回），
+                // 兜底 1s 后强杀自己，避免 pool->shutdown() 永久等待 worker 退出
+                Swoole\Timer::after(1000, function () {
+                    Swoole\Process::kill(getmypid(), SIGKILL);
+                });
                 Swoole\Event::exit();
             });
 

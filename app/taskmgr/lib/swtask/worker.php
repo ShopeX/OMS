@@ -1,6 +1,6 @@
 <?php
 /**
- * Copyright 2012-2026 ShopeX (https://www.shopex.cn)
+ * Copyright 2012-2026 ShopeX
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -64,7 +64,7 @@ class taskmgr_swtask_worker
     /**
      * 任务处理
      *
-     * @return void
+     * @return bool
      * @author
      **/
     public function doTask($message, $queue = null)
@@ -92,6 +92,11 @@ class taskmgr_swtask_worker
             //nack不起作用,信息请求处理完后判断结果以后，再判断是否要重新进队列
             $queue->ack($message->getDeliveryTag());
         }
+
+        // 必须返回 true：connecter 的 consume() 用回调返回值决定是否继续循环
+        // （redis.php: if (!$callback_res) break;）。返回 null 会让 worker 每处理
+        // 一条消息就退出并由 Swoole 重建，重建窗口内该队列无人消费。
+        return true;
     }
 
     private function curl($data)
