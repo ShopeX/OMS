@@ -63,7 +63,6 @@ $db['material_sn_flow'] = array (
             'default_in_list' => true,
             'order'           => 50,
         ),
-        
         'barcode'           => array (
             'type'            => 'varchar(100)',
             'label'           => '条码',
@@ -157,7 +156,7 @@ $db['material_sn_flow'] = array (
         ),
         'buyer_open_id'     =>
             array (
-                'type'     => 'varchar(100)',
+                'type'     => 'varchar(255)',
                 'label'    => '购买人open_id',
                 'default'  => '',
                 'editable' => false,
@@ -179,7 +178,7 @@ $db['material_sn_flow'] = array (
             'order'           => 130,
         ),
         'buyer_mobile'      => array (
-            'type'            => 'varchar(50)',
+            'type'            => 'varchar(255)',
             'label'           => '购买人手机',
             'width'           => 100,
             'in_list'         => true,
@@ -187,7 +186,7 @@ $db['material_sn_flow'] = array (
             'order'           => 140,
         ),
         'buyer_email'       => array (
-            'type'            => 'varchar(50)',
+            'type'            => 'varchar(255)',
             'label'           => '购买人邮箱',
             'width'           => 100,
             'in_list'         => true,

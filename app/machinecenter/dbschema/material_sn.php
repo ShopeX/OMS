@@ -48,7 +48,6 @@ $db['material_sn'] = array (
             'filterdefault'   => true,
             'order'           => 30,
         ),
-        
         'barcode'           => array (
             'type'            => 'varchar(100)',
             'label'           => '条码',
@@ -157,7 +156,7 @@ $db['material_sn'] = array (
             'width'           => 200,
         ),
         'buyer_open_id'     => array (
-            'type'     => 'varchar(100)',
+            'type'     => 'varchar(255)',
             'label'    => '购买人open_id',
             'default'  => '',
             'editable' => false,
@@ -177,14 +176,14 @@ $db['material_sn'] = array (
             'default_in_list' => true,
         ),
         'buyer_mobile'      => array (
-            'type'            => 'varchar(50)',
+            'type'            => 'varchar(255)',
             'label'           => '购买人手机',
             'width'           => 100,
             'in_list'         => true,
             'default_in_list' => true,
         ),
         'buyer_email'       => array (
-            'type'            => 'varchar(50)',
+            'type'            => 'varchar(255)',
             'label'           => '购买人邮箱',
             'width'           => 100,
             'in_list'         => true,
